@@ -3,7 +3,11 @@ const $=id=>document.getElementById(id), groups=window.COURSE, all=groups.flatMa
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const fmt=v=>Math.round(v).toLocaleString('en-US')+' ms';const sec=v=>(v/1000).toFixed(2)+' s';const route=i=>`#/${all[i].group.id}/${all[i].li+1}`;
 const stat=(label,value,cls='')=>`<div class="stat ${cls}"><span>${label}</span><b>${value}</b></div>`;const stats=(...args)=>`<div class="stats">${args.map(x=>stat(...x)).join('')}</div>`;const badge=(txt,good)=>`<span class="signal ${good?'good':'bad'}">${esc(txt)}</span>`;const actions=arr=>`<div class="actions">${arr.map(([id,name])=>`<button type="button" class="action" id="${id}">${name}</button>`).join('')}</div>`;const code=s=>`<pre class="code"><code>${esc(s)}</code></pre>`;const legend=items=>`<div class="legend">${items.map(([n,c])=>`<span><i class="swatch" style="background:${c}"></i>${n}</span>`).join('')}</div>`;const note=s=>`<div class="detail">${s}</div>`;const svg=(w,h,contents,cls='diagram')=>`<svg class="${cls}" viewBox="0 0 ${w} ${h}" role="img" xmlns="http://www.w3.org/2000/svg">${contents}</svg>`;const txt=(x,y,s,size=12,anchor='middle',color='var(--ink)',bold=false)=>`<text x="${x}" y="${y}" fill="${color}" font-size="${size}" font-family="sans-serif" text-anchor="${anchor}" font-weight="${bold?'650':'400'}">${esc(s)}</text>`;const rect=(x,y,w,h,fill,stroke='none',r=5,opacity=1)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" opacity="${opacity}"/>`;const path=(d,color='var(--line)',width=1.5,dash='')=>`<path d="${d}" stroke="${color}" stroke-width="${width}" fill="none" ${dash?'class="flow-dash"':''} stroke-linecap="round" stroke-linejoin="round"/>`;
 function switcher(root,labels,fn,initial=0){const s=document.createElement('div');s.className='switch';s.setAttribute('role','group');labels.forEach((l,i)=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>select(i);s.append(b)});root.prepend(s);function select(i){[...s.children].forEach((b,j)=>{b.classList.toggle('active',j===i);b.setAttribute('aria-pressed',String(i===j))});fn(i)}select(initial);return select}
-function steps(root,items,fn){const controls=document.createElement('div');controls.className='step-controls';controls.innerHTML='<button class="iconbtn" aria-label="上一步">‹</button><div class="mini-progress"></div><span class="caption"></span><button class="iconbtn" aria-label="下一步">›</button>';root.append(controls);const [prev,bar,label,next]=controls.children;let i=0;items.forEach((item,j)=>{const b=document.createElement('button');b.type='button';b.title=item[0];b.setAttribute('aria-label',item[0]);b.onclick=()=>set(j);bar.append(b)});function set(n){i=Math.max(0,Math.min(items.length-1,n));prev.disabled=i===0;next.disabled=i===items.length-1;label.textContent=`${i+1} / ${items.length}`;[...bar.children].forEach((b,j)=>{b.className=j===i?'active':j<i?'done':'';b.setAttribute('aria-current',j===i?'step':'false')});fn(i)}prev.onclick=()=>set(i-1);next.onclick=()=>set(i+1);set(0);return set}
+function steps(root, items, draw) {
+  sequence = items;
+  step = Math.min(step, items.length - 1);
+  draw(step);
+}
 function slot(root){const el=document.createElement('div');el.className='stack';root.append(el);return el}
 function iso(x,y,label,sub,kind,active=false){const top=active?'#c3e7ce':'#e3ece4',front=active?'#8dbda4':'#b2c5b8',side=active?'#619a80':'#91aa9b',line=active?'#367c60':'#a0b1a5';let obj='';if(kind==='browser'){obj=rect(x-30,y-53,60,39,'#f8fbf7',line,3)+rect(x-26,y-49,52,6,front)+rect(x-26,y-40,18,20,top)+path(`M${x-4} ${y-38}h24m-24 6h19m-19 6h22`,line,2)+path(`M${x} ${y-14}v7m-12 0h24`,line,2)}else if(kind==='db'){obj=`<ellipse cx="${x}" cy="${y-42}" rx="25" ry="10" fill="${top}" stroke="${line}"/><path d="M${x-25} ${y-42}v26q25 19 50 0v-26" fill="${front}" stroke="${line}"/><ellipse cx="${x}" cy="${y-42}" rx="25" ry="10" fill="${top}" stroke="${line}"/>${path(`M${x-25} ${y-29}q25 19 50 0`,line)}`}else if(kind==='doc'){obj=rect(x-23,y-54,46,46,'#f8fbf7',line,3)+path(`M${x-15} ${y-41}h30m-30 8h24m-24 8h28m-28 8h18`,line,2)}else if(kind==='dns'){obj=`<circle cx="${x}" cy="${y-33}" r="22" fill="${top}" stroke="${line}"/>${path(`M${x-21} ${y-33}h42m-21 -22q-16 22 0 44m0 -44q16 22 0 44m-19 -33h38m-38 22h38`,line)}`}else{for(let j=0;j<2;j++){let q=y-17-j*14;obj+=`<path d="M${x-30} ${q}l30 -17 30 17-30 17Z" fill="${top}" stroke="${line}"/><path d="M${x-30} ${q}v8l30 17v-8Z" fill="${front}" stroke="${line}"/><path d="M${x+30} ${q}v8l-30 17v-8Z" fill="${side}" stroke="${line}"/>`}}
 return `<g><path d="M${x-49} ${y}l49 -27 49 27-49 27Z" fill="${top}" stroke="${line}"/><path d="M${x-49} ${y}v10l49 27v-10Z" fill="${front}" stroke="${line}"/><path d="M${x+49} ${y}v10l-49 27v-10Z" fill="${side}" stroke="${line}"/>${obj}${active?`<circle cx="${x+38}" cy="${y-35}" r="5" fill="${C.green}"/>`:''}${txt(x,y+54,label,13,'middle','var(--ink)',true)}${txt(x,y+69,sub,10,'middle','var(--muted)')}</g>`}
@@ -15,7 +19,44 @@ function rowbar(label,v,max,c=C.green,suffix=' ms'){return `<div class="chart-ro
 function sliders(root,labels,values,max,fn){const controls=document.createElement('div');controls.className='stack';root.append(controls);labels.forEach((label,i)=>{const row=document.createElement('label');row.className='slider-row';row.innerHTML=`<span>${label}</span><input type="range" min="0" max="${max[i]}" step="50" value="${values[i]}"><b>${values[i]} ms</b>`;const input=row.querySelector('input'),out=row.querySelector('b');input.oninput=()=>{values[i]=+input.value;out.textContent=fmt(values[i]);fn(values)};controls.append(row)});return next=>{next.forEach((v,i)=>{values[i]=v;const row=controls.children[i];row.querySelector('input').value=v;row.querySelector('b').textContent=fmt(v)});fn(values)}}
 const V={};
 V.opening=r=>{const s=slot(r);s.innerHTML=browser(0)+`<div class="center" style="min-height:95px"><strong>What happens after Enter?</strong></div>`;r.insertAdjacentHTML('beforeend',actions([['enter','按下 Enter · 开始追踪 →']]));$('enter').onclick=()=>go(page+1)};
-V.lifecycle=r=>{const phases=[['输入 URL','浏览器开始导航，解析 URL，检查可用缓存。'],['DNS','查询域名对应的地址；可命中 DNS 缓存。'],['建立连接','新连接可能涉及 TCP + TLS 或 QUIC；已有连接可复用。'],['请求 HTML','发送 HTTP 文档请求，可能由 CDN 命中或转发源站。'],['首字节返回','浏览器收到初始 HTML 字节，之后可以逐步解析。'],['业务请求','后续 JS 可能发出订单 API，经网关访问业务服务。']];const area=slot(r);steps(r,phases,i=>{let nodes=[{x:96,y:100,t:'Browser',s:'浏览器',k:'browser'},{x:300,y:100,t:'DNS',s:'域名解析',k:'dns'},{x:500,y:100,t:'Connection',s:'连接',k:'server'},{x:500,y:265,t:'CDN / Origin',s:'文档响应',k:'doc'},{x:300,y:265,t:'HTML Parser',s:'解析文档',k:'doc'},{x:96,y:265,t:'API Gateway',s:'业务 API',k:'server'}];let edges=['M147 100H249','M351 100H449','M500 170V208','M449 265H351','M249 265H147'];let g=edges.map((d,j)=>path(d,i===j+1?C.green:'var(--line)',i===j+1?3:1.5,i===j+1?'dash':'')).join('');g+=nodes.map((n,j)=>iso(n.x,n.y,n.t,n.s,n.k,j===i)).join('');area.innerHTML=`<div class="grid-bg">${svg(600,342,g)}</div><div><strong>${phases[i][0]}</strong> · ${phases[i][1]}</div>${note('概念路径，DNS 不是流量转发节点；缓存与连接复用会改变实际路径。')}`})};
+const journey = [
+  ['输入 URL', '浏览器解析订单页地址，准备加载文档。', '浏览器先检查已有缓存和连接。', '浏览器', 'orders.example.com', '开始导航'],
+  ['找地址', '浏览器向 DNS 解析器查询订单站点的 IP 地址。示例中，地址在 20 ms 后返回。', 'DNS 结果按 TTL 缓存，再次访问可能直接使用已有地址。', 'DNS', '解析器', '→ 203.0.113.7'],
+  ['建立连接', '浏览器与目标地址建立安全连接，为发送请求做好准备。', '连接复用可以省去握手。此处演示新建连接。', 'TLS', '安全连接', '握手完成'],
+  ['请求文档', '浏览器发出文档请求，由 CDN 或源站处理。', '文档和订单 API 可以走不同的服务链路。', 'CDN', '文档服务器', 'GET /orders'],
+  ['接收 HTML', '首字节抵达后，浏览器开始接收并解析 HTML。', '浏览器可以边接收边解析，并提前发现样式和脚本。', 'HTML', '文档响应', '200 OK'],
+  ['请求订单', '应用初始化后，浏览器向业务网关请求订单数据。', '数据返回后仍需更新表格，才能达到业务就绪。', 'API', '业务网关', 'GET /api/orders']
+];
+function laptop() {
+  return `<g stroke="#463c32" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M130 230q-8 4 0 10l89 44q9 4 17 0l93-47q7-4 0-9l-89-44q-8-4-16 0Z" fill="#ded1bc"/>
+    <path d="M130 224q-8 4 0 10l89 44q9 4 17 0l93-47q7-4 0-9l-89-44q-8-4-16 0Z" fill="#f4ebdb"/>
+    <path d="m160 216 67 32 56-28-64-31Z" fill="#e6dfd1"/><path d="m160 216 0-61q0-4 4-6l66-29q5-2 6 3v62Z" fill="#8b8175"/>
+    <path d="m166 207 0-52 64-28v52Z" fill="#fff7e8"/><path d="m172 166 50-22v9l-50 22Z" fill="#d8c9ec"/>
+    <path d="m173 181 31-14m-31 22 42-19m-45 48 48-22m-40 26 49-22" stroke="#c5b8a7"/>
+  </g>`;
+}
+V.lifecycle = root => {
+  steps(root, journey, i => {
+    const phase = journey[i];
+    const times = [[0,0,0,0],[20,0,0,0],[20,55,0,0],[20,55,90,0],[20,55,90,55],[20,55,90,55]][i];
+    const color = ['#e9d8af','#f0ce8d','#c7d6b1','#c2cfe1','#cfbee1','#edbf9d'][i];
+    const node = i ? `<g stroke="#463c32" stroke-width="2.5" stroke-linejoin="round"><path d="m451 108 52-27q7-3 14 0l53 27q6 3 6 10v52q0 7-7 10l-53 27q-7 3-14 0l-51-27q-7-4-7-10v-51q0-8 7-11Z" fill="${color}"/><path d="m447 113 62 30 64-31" fill="none" opacity=".38"/></g>${txt(510,127,i===1?'◎':'◇',28)}${txt(510,155,phase[3],18,'middle','var(--ink)',true)}${txt(510,176,phase[4],14)}` : '';
+    const capsule = (x,y,w,label) => rect(x,y,w,26,'var(--card)','var(--ink)',13)+txt(x+w/2,y+18,label,13,'middle','var(--ink)',true);
+    const keyboard = Array.from({length:4},(_,row)=>Array.from({length:10},(_,col)=>{const x=171+col*4.9+row*4.8,y=213-col*2.35+row*2.3;return rect(x,y,4,2,'#b5a996','none',0.6)}).join('')).join('');
+    const line = i ? '<path id="packet-path" d="M265 180 L442 132" fill="none" stroke="#aa8963" stroke-dasharray="4 7"/><circle class="packet" r="5" fill="#da9050"/>' : '';
+    root.innerHTML = `<div class="journey-stats">${['DNS 查询','连接','请求 + 服务器','下载','文档总计'].map((name,j)=>stat(name,j===4?times.reduce((a,b)=>a+b,0)+' ms':times[j]?times[j]+' ms':'—')).join('')}</div>
+      <div class="playback"><button id="replay">↻ 重播</button><button id="pause" aria-pressed="false">Ⅱ 暂停</button></div>
+      ${svg(720,370,line+laptop()+keyboard+capsule(94,95,222,'https://orders.example.com')+capsule(198,310,62,'用户')+node+(i?capsule(441,48,139,phase[5]):''),'scene')}
+      <div class="scene-legend">🟠 请求　🟢 响应　🟡 握手　·　模拟耗时</div>`;
+    const packet=root.querySelector('.packet');
+    const animation=packet?.animate([{offsetDistance:'0%'},{offsetDistance:'100%'}],{duration:1600,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+    const pause=$('pause');
+    pause.disabled=!animation; $('replay').disabled=!animation;
+    function setPaused(value){ if(value) animation.pause(); else animation.play(); pause.textContent=value?'▷ 播放':'Ⅱ 暂停';pause.setAttribute('aria-pressed',String(value)); }
+    if(animation){pause.onclick=()=>setPaused(animation.playState==='running');$('replay').onclick=()=>{animation.currentTime=0;setPaused(false)};}
+  });
+};
 V.render=r=>{const p=[['HTML Parser','解析文档，发现 CSS / JS / 图片。'],['Resource Loading','资源下载可并行，部分资源可被提前发现。'],['JS Bootstrap','执行入口模块，初始化路由与应用。'],['Data Fetching','加载权限、字典、订单数据。'],['Render / Paint','完成关键组件更新后，页面进入可操作状态。']];let s=slot(r);steps(r,p,i=>{const g=p.map((a,j)=>{const x=5+j*120;return rect(x,7,111,35,j===i?'var(--bright)':'var(--soft)',j===i?'var(--green)':'var(--line)',5)+txt(x+55.5,28,a[0],10,'middle','var(--ink)',j===i)+(j<4?path(`M${x+111} 24h9`,'var(--green)'): '')}).join('');s.innerHTML=svg(600,50,g)+browser(i)+`<strong>${p[i][0]}</strong>${note(p[i][1]+' 实际加载、解析和绘制会交叉发生。')}`})};
 V.order=r=>{r.innerHTML=browser(4)+stats(['订单 API','300 ms','good'],['业务就绪','2.85 s','bad'])+waterfall(orderTasks,3000,2850)+note('教学模拟记录 · 所有订单、耗时均为虚构。')};
 V.milestones=r=>{const p=[['Navigation','开始导航',0],['TTFB','收到首字节',200],['FCP','首次内容绘制',650],['LCP','最大内容候选呈现',1600],['Business Ready','业务可操作',2850]];const s=slot(r);steps(r,p,i=>{let g=path('M25 48H575','var(--line)',3);p.forEach((n,j)=>{let x=25+n[2]/2850*550;g+=`<circle cx="${x}" cy="48" r="${j===i?7:4}" fill="${j<=i?C.green:C.gray}"/>`+txt(x,j%2?79:25,n[0],10,j===0?'start':j===4?'end':'middle',j===i?'var(--green)':'var(--muted)',j===i)});s.innerHTML=svg(600,90,g)+browser(i===0?0:i===1?0:i===2?1:i===3?3:4)+stats([p[i][0],fmt(p[i][2])],['里程碑',i+1+' / 5'])+note(p[i][1]+'。示意数据；LCP 不一定先于 Business Ready。')})};
@@ -32,7 +73,94 @@ V.chunk=r=>{let deployed=false,keep=false;const s=slot(r);function draw(){let ok
 V.budget=r=>{let lazy=false,budget=800,ran=false;const s=slot(r);function draw(){const size=lazy?500:2500,ok=size<=budget;s.innerHTML=stats(['首屏 JS',size+' KB',ok?'good':'bad'],['预算',budget+' KB'])+rowbar('基线',500,2500,C.green,' KB')+rowbar('新版本',size,2500,ok?C.green:C.amber,' KB')+`<div class="labbox"><p>预算单位：模拟未压缩首屏 JS 大小</p><label class="slider-row"><span>最大允许体积</span><input id="budgetinput" type="range" min="500" max="3000" step="100" value="${budget}"><b id="budgetval">${budget} KB</b></label></div>`+actions([['ci','运行 CI 预算检查']])+ (ran?badge(ok?'PASS · 允许进入下一阶段':'FAIL · 阻断发布，检查新增依赖',ok):note('尚未执行 CI 检查。'));$('budgetinput').oninput=e=>{budget=+e.target.value;$('budgetval').textContent=budget+' KB';};$('budgetinput').onchange=()=>{ran=false;draw()};$('ci').onclick=()=>{ran=true;draw()}}switcher(r,['PDF 静态引入','PDF 按需加载'],i=>{lazy=!!i;ran=false;draw()})};
 V.release=r=>{let mode=0,ran=false;const s=slot(r);const data=[{p:2200,e:.2,n:1200,success:99.7},{p:3400,e:1.8,n:1300,success:96.3},{p:2100,e:.1,n:16,success:100}];function draw(){const d=data[mode],ok=d.n>=200&&d.p<=2640&&d.e<=.5&&d.success>=99;let decision=d.n<200?'HOLD · 样本不足，继续观察':ok?'PASS · 可以按计划扩大灰度':'STOP · 暂停 / 排查 / 视情况回滚';s.innerHTML=`<div class="release-line"><div class="release-node">基线<b>V1</b></div><span>→</span><div class="release-node">灰度<b>5%</b></div><span>→</span><div class="release-node">全量<b>${ran&&ok?'允许':'待定'}</b></div></div>`+stats(['Business Ready P75',sec(d.p),d.p<=2640?'good':'bad'],['JS 异常率',d.e+'%',d.e<=.5?'good':'bad'],['有效样本',d.n,d.n>=200?'good':'bad'],['业务成功率',d.success+'%',d.success>=99?'good':'bad'])+actions([['gate','执行灰度决策']])+(ran?badge(decision,ok):note('等待评估 · 基线 P75 为 2.2s，容许 +20%；异常率 ≤ 0.5%，成功率 ≥ 99%，最少 200 样本。'))+note('所有阈值与数据均为教学模拟。真实灰度还要控制观察窗口、分组可比性和回滚条件。');$('gate').onclick=()=>{ran=true;draw()}}switcher(r,['正常版本','性能 / 异常退化','样本不足'],i=>{mode=i;ran=false;draw()})};
 V.closing=r=>{const nodes=[['理解','URL → 像素'],['度量','LCP / INP / 业务'],['排查','真实场景与证据'],['验证','复测和收益'],['预防','预算 / 灰度 / 回滚']];let g='';nodes.forEach((n,i)=>{let x=12+i*118;g+=rect(x,28,105,65,i===4?'var(--bright)':'var(--soft)','var(--line)',7)+txt(x+52.5,53,n[0],17,'middle','var(--ink)',true)+txt(x+52.5,74,n[1],9,'middle','var(--muted)');if(i<4)g+=path(`M${x+106} 60h12`,'var(--green)',2)});g+=path('M535 98v28H65V98','var(--green)',2,'dash')+txt(300,148,'持续监控与反馈',12,'middle','var(--green)',true);r.innerHTML=`<div class="grid-bg">${svg(600,165,g)}</div><div class="tiles">${[['01','接口快 ≠ 页面快'],['02','开始得晚 ≠ 执行慢'],['03','单次优化 ≠ 持续保障'],['04','功能通过 ≠ 安全上线']].map(([a,b])=>`<div class="tile"><b>${a} / ${b}</b></div>`).join('')}</div>`+actions([['restart','重新开始课程']]);$('restart').onclick=()=>go(0)};
-function go(i){i=Math.max(0,Math.min(all.length-1,i));if(location.hash===route(i))render(i);else location.hash=route(i)}
-function fromHash(){const m=location.hash.match(/^#\/([a-z-]+)\/(\d+)$/);let i=m?all.findIndex(l=>l.group.id===m[1]&&l.li===Number(m[2])-1):-1;if(i<0)i=0;render(i)}
-function render(i){page=i;epoch++;const l=all[i];$('crumb').textContent=`课程 / ${l.group.name} / Lesson ${String(l.li+1).padStart(2,'0')}`;$('kicker').textContent=`PART ${String(l.gi+1).padStart(2,'0')} / ${l.group.name.toUpperCase()}`;$('heading').textContent=l.title;$('subtitle').textContent=l.sub;$('speakerText').textContent=l.notes;$('progress').style.width=(i+1)/all.length*100+'%';$('progressLabel').textContent=`${i+1} / ${all.length} · ${Math.round((i+1)/all.length*100)}%`;$('pageNum').textContent=`${String(i+1).padStart(2,'0')} / ${all.length}`;$('chapters').innerHTML=groups.map((g,gi)=>`<section class="chapter"><h3>0${gi+1} / ${g.name} · ${g.cn}</h3>${g.lessons.map((p,j)=>{const idx=all.findIndex(l=>l.gi===gi&&l.li===j);return `<a href="${route(idx)}" class="${idx===i?'active':''}" ${idx===i?'aria-current="page"':''}><span>${String(j+1).padStart(2,'0')}</span><span>${esc(p.title)}</span></a>`}).join('')}</section>`).join('');$('lesson').innerHTML=`<div class="workspace"><section class="panel visual" id="visual"><div class="panel-head"><span class="caption">${esc(l.label)}</span><span class="caption">INTERACTIVE LAB</span></div></section><section class="panel explain"><span class="eyebrow">THE QUESTION</span><div class="question">${esc(l.question)}</div><h2>分析与思考</h2><p>${esc(l.detail)}</p><div class="key"><strong>KEY TAKEAWAY</strong><br>${esc(l.take)}</div>${l.links?`<div class="source"><span class="caption">OFFICIAL READING / 延伸阅读</span>${l.links.map(([label,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`).join('')}</div>`:''}</section></div>`;V[l.visual]($('visual'));$('prev').disabled=i===0;$('next').disabled=i===all.length-1;$('dots').innerHTML=all.map((a,j)=>`<button class="${j===i?'active':''}" data-page="${j}" title="${esc(a.title)}" aria-label="第 ${j+1} 节"></button>`).join('');$('dots').querySelectorAll('button').forEach(b=>b.onclick=()=>go(+b.dataset.page));$('sidebar').classList.remove('open');window.scrollTo(0,0);document.title=l.title+' · Frontend Performance Lab'}
-$('prev').onclick=()=>go(page-1);$('next').onclick=()=>go(page+1);$('menu').onclick=()=>$('sidebar').classList.toggle('open');$('notes').onclick=()=>{$('speaker').hidden=!$('speaker').hidden;$('notes').setAttribute('aria-pressed',String(!$('speaker').hidden))};$('theme').onclick=()=>document.body.classList.toggle('dark');$('present').onclick=()=>{document.body.classList.toggle('present');$('present').setAttribute('aria-pressed',String(document.body.classList.contains('present')))};window.addEventListener('hashchange',fromHash);window.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||['INPUT','TEXTAREA','SELECT','BUTTON','A'].includes(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();go(page+1)}else if(e.key==='ArrowLeft'){e.preventDefault();go(page-1)}else if(e.key.toLowerCase()==='n')$('notes').click();else if(e.key.toLowerCase()==='f')$('present').click();else if(e.key==='Escape')document.body.classList.remove('present')});fromHash();
+let sequence = [], step = 0;
+const expanded = new Set();
+function destination(i, n=0) {
+  if (all[i].id==='lifecycle') return '#/request-lifecycle/'+(n+1);
+  return route(i)+(n ? '/'+(n+1) : '');
+}
+function go(i,n=0) {
+  if(i>=0 && i<all.length) location.hash=destination(i,n);
+}
+function advance(delta) {
+  const target=step+delta;
+  if(sequence.length && target>=0 && target<sequence.length) go(page,target);
+  else go(page+delta);
+}
+function directory(){
+  $('chapters').innerHTML=groups.map((g,gi)=>{
+    const open=expanded.has(gi);
+    const links=g.lessons.map((lesson,j)=>{
+      const i=all.findIndex(l=>l.id===lesson.id);
+      return `<a href="${destination(i)}" ${i===page?'aria-current="page"':''}>♧　${esc(lesson.title)}</a>`;
+    }).join('');
+    return `<section><button class="folder" aria-expanded="${open}" data-group="${gi}"><span>${open?'⌄':'›'}</span><i style="--folder:${['#d9b878','#96bc83','#ad92d3','#e39871'][gi]}"></i>0${gi+1}. ${g.cn}<small>${g.lessons.length} 课</small></button><div class="tree" ${open?'':'hidden'}>${links}</div></section>`;
+  }).join('');
+  $('chapters').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const gi=Number(b.dataset.group);if(expanded.has(gi))expanded.delete(gi);else expanded.add(gi);directory();
+  });
+}
+function render(i,n){
+  const l=all[i];
+  page=i;step=n;sequence=[];epoch++;
+  expanded.add(l.gi); directory();
+  $('visual').replaceChildren();V[l.visual]($('visual'));
+  if(!sequence.length)step=0;
+  const items=sequence.length?sequence.map(s=>s[0]):l.group.lessons.map(s=>s.title);
+  const current=sequence.length?step:l.li;
+  const unit=sequence.length?'步':'课';
+  $('crumb').textContent=`0${l.gi+1}. ${l.group.cn}　/　第 ${l.li+1} 课，共 ${l.group.lessons.length} 课`;
+  $('heading').textContent=l.title;$('subtitle').textContent=l.sub;
+  $('meta').innerHTML=`<span>◷　${esc(l.notes.match(/^[\D]*?(\d+)\s*min/)?.[1]||'3')} 分钟</span><span>▤　${sequence.length?items.length+' 步':l.group.name}</span>`;
+  $('timelineTitle').textContent=sequence.length?'本课内容':'本章课程';
+  $('count').textContent=$('position').textContent=`第 ${current+1} / ${items.length} ${unit}`;
+  $('track').innerHTML=items.map((name,j)=>`<button title="${esc(name)}" ${current===j?'aria-current="step"':''} class="${j<current?'done':''}"><b>${j+1}</b><span>${esc(name)}</span></button>`).join('');
+  [...$('track').children].forEach((b,j)=>b.onclick=()=> sequence.length?go(i,j):go(i-l.li+j));
+  $('stepTitle').textContent=sequence.length?sequence[step][0]:l.question;
+  $('detail').textContent=sequence.length?sequence[step][1]:l.detail;
+  $('take').textContent=l.id==='lifecycle'?journey[step][2]:l.take;
+  const isJourney=l.id==='lifecycle';
+  const goals=isJourney?['跟踪域名到 IP 地址的解析过程','识别连接建立和请求等待的耗时','区分文档加载与订单业务就绪']:[l.take];
+  $('goal').innerHTML=goals.map(text=>`<li>${esc(text)}</li>`).join('');
+  $('changes').hidden=!isJourney;
+  if(isJourney){
+    const changes=[['解析目标 URL'],['获得服务器 IP','DNS 查询耗时 20 ms'],['建立安全连接','累计经过 75 ms'],['服务器处理文档请求','首字节在 165 ms 抵达'],['下载文档耗时 55 ms','文档加载累计 220 ms'],['开始业务 API 请求','等待订单数据']];
+    $('changes').querySelector('ul').innerHTML=changes[step].map(text=>`<li>${text}</li>`).join('');
+  }
+  $('speakerText').textContent=l.notes;
+  $('sources').innerHTML=(l.links||[]).map(([label,url])=>`<a href="${url}" target="_blank" rel="noopener">${esc(label)} ↗</a>`).join('');
+  $('prev').disabled=i===0&&step===0;
+  $('next').disabled=i===all.length-1 && step>=sequence.length-1;
+  $('next').textContent=step+1<sequence.length?'下一步：'+items[step+1]+'　→':i<all.length-1?'下一课　→':'课程结束';
+  $('progressLabel').textContent=`课程位置　　　　　　　 ${i+1} / ${all.length}`;
+  $('sidebar').classList.remove('open');$('menu').setAttribute('aria-expanded','false');
+  document.title=l.title+' · Performance Lab';window.scrollTo(0,0);
+}
+function fromHash(){
+  const [,group,number,part]=location.hash.split('/');
+  if(group==='request-lifecycle')render(all.findIndex(l=>l.id==='lifecycle'),Math.max(0,parseInt(number,10)-1||0));
+  else render(Math.max(0,all.findIndex(l=>l.group.id===group&&l.li===Number(number)-1)),Math.max(0,parseInt(part,10)-1||0));
+}
+function search(){
+  const term=$('query').value.trim().toLowerCase();
+  $('results').innerHTML=all.flatMap((l,i)=>(l.title+l.detail+l.group.name).toLowerCase().includes(term)?[`<a href="${destination(i)}"><small>${l.group.cn}</small>${esc(l.title)}</a>`]:[]).join('')||'<p>没有匹配的课程</p>';
+}
+$('search').onclick=()=>{$('query').value='';search();$('finder').showModal();$('query').focus()};
+$('query').oninput=search;$('results').onclick=e=>{if(e.target.closest('a'))$('finder').close()};
+$('learn').onclick=()=>go(0);
+$('prev').onclick=()=>advance(-1);$('next').onclick=()=>advance(1);
+$('menu').onclick=()=>$('menu').setAttribute('aria-expanded',$('sidebar').classList.toggle('open'));
+$('notes').onclick=()=>{$('speaker').hidden=!$('speaker').hidden;$('notes').setAttribute('aria-pressed',String(!$('speaker').hidden));if(!$('speaker').hidden)$('speaker').scrollIntoView({block:'nearest'})};
+$('theme').onclick=()=>document.body.classList.toggle('dark');
+$('present').onclick=()=>$('present').setAttribute('aria-pressed',document.body.classList.toggle('present'));
+window.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('finder').open)$('search').click();return}
+  if($('finder').open||e.ctrlKey||e.metaKey||e.altKey||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();advance(e.key==='ArrowRight'?1:-1)}
+  else if(e.key.toLowerCase()==='n')$('notes').click();
+  else if(e.key.toLowerCase()==='f')$('present').click();
+  else if(e.key==='Escape'&&document.body.classList.contains('present'))$('present').click();
+  else if(e.key.toLowerCase()==='r')$('replay')?.click();
+  else if(e.code==='Space'&&$('pause')&&!e.target.closest('button,a')){e.preventDefault();$('pause').click()}
+});
+window.addEventListener('hashchange',fromHash);fromHash();

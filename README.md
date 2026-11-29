@@ -37,7 +37,7 @@ bash deploy.sh
 
 ### 手动发布
 
-新建公开仓库 `frontend-performance-lab`（不自动生成 README），上传 `index.html`、`style.css`、`course.js`、`app.js`、`.nojekyll`、`README.md`，在 Settings → Pages 选择 main 与 /(root)。默认项目网站地址形如 `https://<owner>.github.io/frontend-performance-lab/`，以 Pages 设置显示为准。
+新建公开仓库 `frontend-performance-lab`（不自动生成 README），上传 `index.html`、`style.css`、`classroom.css`、`course.js`、`app.js`、`.nojekyll`、`README.md`，在 Settings → Pages 选择 main 与 /(root)。默认项目网站地址形如 `https://<owner>.github.io/frontend-performance-lab/`，以 Pages 设置显示为准。
 
 ## 文件
 
