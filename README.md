@@ -37,14 +37,20 @@ bash deploy.sh
 
 ### 手动发布
 
-新建公开仓库 `frontend-performance-lab`（不自动生成 README），上传 `index.html`、`style.css`、`classroom.css`、`course.js`、`app.js`、`.nojekyll`、`README.md`，在 Settings → Pages 选择 main 与 /(root)。默认项目网站地址形如 `https://<owner>.github.io/frontend-performance-lab/`，以 Pages 设置显示为准。
+新建公开仓库 `frontend-performance-lab`（不自动生成 README），上传 `index.html`、`style.css`、`classroom.css`、`course.js`、`app.js`、`components/`、`lessons/`、`vendor/`、`.nojekyll`、`README.md`，在 Settings → Pages 选择 main 与 /(root)。默认项目网站地址形如 `https://<owner>.github.io/frontend-performance-lab/`，以 Pages 设置显示为准。
 
 ## 文件
 
 - `index.html` — 应用入口与课程框架
 - `style.css` — 响应式、深色、演示样式
 - `course.js` — 18 节课程正文、讲稿与参考链接
-- `app.js` — 导航、SVG、可操作实验与交互模型
+- `app.js` — 课程路由、目录、讲解和步骤导航；每次切换课程或步骤都会结束旧组件的播放与实验
+- `lessons/` — 按四个篇章组织的 18 个实验组件，每个函数接收画布容器，需要步骤、导航或清理时使用第二个参数 `context`
+- `components/classroom.js` — 共享课程目录、步骤导航与右侧讲解面板
+- `components/controls.js` — 模式选择、参数滑块、指标卡、阶段流程和实验面板
+- `components/graphics.js` — 浏览器预览、SVG 图元、对比条和交互式耗时分解图
+- `components/playback.js` — GSAP 瀑布图时钟、拖动与回放控件、网络请求动画
+- `vendor/` — 本地随站发布的 GSAP 播放依赖
 - `deploy.sh` — 在本机登录 GitHub CLI 后创建仓库并启用 Pages
 - `check.sh` — 课程静态文件的 JS 语法检查
 
