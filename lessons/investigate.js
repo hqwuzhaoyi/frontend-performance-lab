@@ -2,7 +2,7 @@
 const investigateLessons = (() => {
   const { fmt, sec, stats, actions, code, note, switcher, slot, experiment } =
     LabUI;
-  const { C, svg, txt, rect, path, browser, comparisonChart, timingBreakdown } =
+  const { C, svg, txt, rect, path, comparisonChart, timingBreakdown } =
     LabGraphics;
   const { requestTimeline } = LabPlayback;
   function waterfall(root, context) {
@@ -13,35 +13,45 @@ const investigateLessons = (() => {
       once: true,
     });
 
-    switcher(root, ['原始串行', '移除无效依赖'], (parallel) => {
-      const previous = player?.snapshot();
-      player?.stop();
-      const start = parallel ? 1000 : 1500;
-      const end = start + 300;
-      const tasks = [
-        ['应用初始化', 0, 400, C.blue],
-        ['用户信息', 400, 700, C.green],
-        ['权限查询', 700, 1000, C.green],
-        ['字典查询', 1000, 1500, C.purple],
-        ['订单列表', start, end, C.green],
-      ];
-      const example = parallel
-        ? 'await loadPermissions();\nconst dictionary = loadDictionary();\nconst orders = await loadOrders();'
-        : 'await loadPermissions();\nawait loadDictionary();\nconst orders = await loadOrders();';
-      area.innerHTML =
-        stats(
-          ['订单 API 耗时', '300 ms'],
-          ['订单数据返回', sec(end)],
-          ['提前返回', parallel ? '500 ms' : '—'],
-        ) +
-        '<div class="request-timeline"></div>' +
-        code(example) +
-        note(
-          '模拟耗时。两个方案都要先完成权限查询。订单返回后，界面若仍需字典才能呈现，应另行测量业务就绪时间。',
-        );
-      player = requestTimeline(
-        area.querySelector('.request-timeline'),
-        {
+    context.steps(
+      [
+        ['原始串行', '播放原始请求序列，先定位 300 ms 的订单请求。'],
+        [
+          '等待字典',
+          '停在 1.30 s。权限已返回，订单却仍在等字典。斜纹区域就是这段额外等待。',
+        ],
+        [
+          '移除无效依赖',
+          '在同一个 1.30 s 时刻查看并行方案。订单已经返回，字典仍在加载。',
+        ],
+      ],
+      (index) => {
+        const parallel = index === 2;
+        player?.stop();
+        const start = parallel ? 1000 : 1500;
+        const end = start + 300;
+        const tasks = [
+          ['应用初始化', 0, 400, C.blue],
+          ['用户信息', 400, 700, C.green],
+          ['权限查询', 700, 1000, C.green],
+          ['字典查询', 1000, 1500, C.purple],
+          ['订单列表', start, end, C.green],
+        ];
+        const example = parallel
+          ? 'await loadPermissions();\nconst dictionary = loadDictionary();\nconst orders = await loadOrders();'
+          : 'await loadPermissions();\nawait loadDictionary();\nconst orders = await loadOrders();';
+        area.innerHTML =
+          stats(
+            ['订单 API 耗时', '300 ms'],
+            ['订单数据返回', sec(end)],
+            ['提前返回', parallel ? '500 ms' : '—'],
+          ) +
+          '<div class="request-timeline"></div>' +
+          code(example) +
+          note(
+            '模拟耗时。两个方案都要先完成权限查询。订单返回后，界面若仍需字典才能呈现，应另行测量业务就绪时间。',
+          );
+        player = requestTimeline(area.querySelector('.request-timeline'), {
           tasks,
           duration,
           wait: parallel
@@ -69,10 +79,10 @@ const investigateLessons = (() => {
                 (parallel && time < 1500 ? '，字典仍在加载' : '');
             return message;
           },
-        },
-        previous,
-      );
-    });
+        });
+        player.segment(index ? 1000 : 0, index ? 1300 : duration);
+      },
+    );
   }
   function loading(r, context) {
     const $ = (id) => r.querySelector('#' + id);
@@ -115,6 +125,7 @@ const investigateLessons = (() => {
     progress.value = 0;
     progress.setAttribute('aria-label', 'CPU 工作完成进度');
     r.querySelector('.labbox').insertBefore(progress, $('tasklog'));
+    let stepVersion = 0;
     let running = false,
       pings = 0;
     function burn(ms) {
@@ -127,6 +138,7 @@ const investigateLessons = (() => {
     }
     async function run(split) {
       if (running) return;
+      const version = stepVersion;
       running = true;
       const b = $('block'),
         y = $('yield'),
@@ -136,13 +148,13 @@ const investigateLessons = (() => {
       log.textContent = '正在执行…';
       await new Promise(requestAnimationFrame);
       await new Promise((z) => setTimeout(z, 20));
-      if (context.signal.aborted) return;
+      if (context.signal.aborted || version !== stepVersion) return;
       const start = performance.now(),
         name = split ? 'split-task' : 'long-task';
       performance.mark(name + ':start');
       if (split) {
         for (let i = 0; i < 20; i++) {
-          if (context.signal.aborted) return;
+          if (context.signal.aborted || version !== stepVersion) return;
           burn(30);
           progress.value = i + 1;
           await new Promise((z) => setTimeout(z, 0));
@@ -159,6 +171,52 @@ const investigateLessons = (() => {
         running = false;
       }
     }
+    const originalDiagram = r.querySelector('svg').innerHTML;
+    context.steps(
+      [
+        [
+          '网络完成',
+          '订单接口已结束，但处理数据、组件渲染和布局仍占用主线程。',
+        ],
+        [
+          '长任务',
+          '连续的同步工作占住线程。点击同步实验，观察进度条何时能够刷新。',
+        ],
+        [
+          '切片让出',
+          '将相同工作分为短任务，中间允许浏览器绘制。点击短任务实验核对实际响应。',
+        ],
+      ],
+      (i) => {
+        stepVersion++;
+        running = false;
+        $('block').disabled = $('yield').disabled = false;
+        progress.value = 0;
+        $('tasklog').textContent = '准备就绪 · 只在点击时执行';
+        const diagram = r.querySelector('svg');
+        diagram.dataset.phase = i;
+        const taskRow =
+          i === 2
+            ? Array.from({ length: 12 }, (_, j) =>
+                rect(137 + j * 38, 75, 32, 28, j < 5 ? C.amber : C.purple),
+              ).join('')
+            : rect(137, 75, 450, 28, C.amber);
+        if (i > 0)
+          diagram.innerHTML =
+            txt(5, 14, 'Network', 12, 'start') +
+            rect(5, 23, 132, 26, C.green) +
+            txt(71, 41, 'API 300 ms', 12) +
+            txt(5, 68, 'Main Thread', 12, 'start') +
+            taskRow +
+            txt(
+              360,
+              125,
+              i === 2 ? '短任务之间允许输入和绘制' : '600 ms 连续工作',
+              12,
+            );
+        else diagram.innerHTML = originalDiagram;
+      },
+    );
     $('block').onclick = () => run(false);
     $('yield').onclick = () => run(true);
     $('ping').onclick = () => {
@@ -167,8 +225,8 @@ const investigateLessons = (() => {
         '测试响应 #' + pings + ' @ ' + performance.now().toFixed(1) + ' ms';
     };
   }
-  function inp(root) {
-    timingBreakdown(root, {
+  function inp(root, context) {
+    const set = timingBreakdown(root, {
       metric: '单次交互延迟',
       bottleneck: '最耗时阶段',
       threshold: 200,
@@ -187,8 +245,28 @@ const investigateLessons = (() => {
       resetId: 'inp-reset',
       description: '单次交互延迟模型，不是整个页面的 INP 测量。',
     });
+    context.steps(
+      [
+        ['输入排队', '示例点击共等待 950 ms，其中 550 ms 发生在回调开始前。'],
+        ['让出线程', '先降低排队时间，观察事件处理和呈现阶段的占比。'],
+        [
+          '减少回调工作',
+          '把处理时间从 250 ms 减到 50 ms，下一帧仍需等待渲染。',
+        ],
+        ['加快呈现', '将最后一段减至 50 ms，本次交互在 150 ms 内完成。'],
+      ],
+      (i) =>
+        set(
+          [
+            [550, 250, 150],
+            [50, 250, 150],
+            [50, 50, 150],
+            [50, 50, 50],
+          ][i],
+        ),
+    );
   }
-  function pdf(r) {
+  function pdf(r, context) {
     const $ = (id) => r.querySelector('#' + id);
     let mode = 0,
       opened = false;
@@ -289,40 +367,53 @@ const investigateLessons = (() => {
         draw();
       };
     }
-    switcher(r, ['静态引入', '按需加载'], (i) => {
-      mode = i;
-      opened = false;
-      draw();
-    });
+    context.steps(
+      [
+        ['静态引入', '预览模块随首屏加载，订单页面要承担 2.5 MB 的示例脚本。'],
+        ['按需加载', '把预览拆为独立入口，启动时只请求 0.5 MB 核心脚本。'],
+        ['打开预览', '用户首次预览时才加载 PDF 模块并启动 Worker。'],
+      ],
+      (i) => {
+        mode = i ? 1 : 0;
+        opened = i === 2;
+        draw();
+      },
+    );
   }
-  function tradeoff(r) {
-    r.innerHTML = browser(4);
+  function tradeoff(r, context) {
     const s = slot(r),
       bars = comparisonChart(r, ['核心订单页面', '首次 PDF 预览'], 3500),
       details = slot(r);
-    switcher(r, ['静态引入', '点击后加载', '空闲时预加载'], (i) => {
-      let a = [
-        [3200, 200],
-        [1500, 1700],
-        [1500, 350],
-      ][i];
-      s.innerHTML = stats(
-        ['业务就绪', sec(a[0]), i ? 'good' : 'bad'],
-        ['首次预览', fmt(a[1]), i === 1 ? 'bad' : 'good'],
-      );
-      bars([
-        [a[0], C.green],
-        [a[1], C.amber],
-      ]);
-      details.innerHTML =
-        note(
-          i === 0
-            ? '低频依赖进入首屏，所有访问承担成本。'
-            : i === 1
-              ? '仅点击用户承担等待。'
-              : '假设预加载在点击前成功完成；未命中仍可能等待。',
-        ) + note('模拟值。实际收益与点击时机、带宽竞争、CPU、缓存有关。');
-    });
+    context.steps(
+      [
+        ['静态引入', '预览准备较快，首屏业务就绪却要 3.20 s。'],
+        ['点击后加载', '业务就绪提前到 1.50 s，首次预览需要等待 1.70 s。'],
+        ['空闲时预加载', '假设点击前已完成预加载，首次预览缩短至 350 ms。'],
+      ],
+      (i) => {
+        let a = [
+          [3200, 200],
+          [1500, 1700],
+          [1500, 350],
+        ][i];
+        s.innerHTML = stats(
+          ['业务就绪', sec(a[0]), i ? 'good' : 'bad'],
+          ['首次预览', fmt(a[1]), i === 1 ? 'bad' : 'good'],
+        );
+        bars([
+          [a[0], C.green],
+          [a[1], C.amber],
+        ]);
+        details.innerHTML =
+          note(
+            i === 0
+              ? '低频依赖进入首屏，所有访问承担成本。'
+              : i === 1
+                ? '仅点击用户承担等待。'
+                : '假设预加载在点击前成功完成；未命中仍可能等待。',
+          ) + note('模拟值。实际收益与点击时机、带宽竞争、CPU、缓存有关。');
+      },
+    );
   }
 
   return { waterfall, loading, inp, pdf, tradeoff };

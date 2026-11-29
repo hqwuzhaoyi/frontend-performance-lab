@@ -2,23 +2,15 @@
 const LabPlayback = (() => {
   const { fmt, sec, esc } = LabUI;
   // One simulated second takes three seconds on screen so the request handoffs are visible.
-  function simulationPlayer(controls, duration, draw, previous) {
-    const clock = { ms: 0 };
-    const slider = controls.querySelector('input');
-    const output = controls.querySelector('output');
-    const pause = controls.querySelector('#pause');
-    const timeline = gsap.timeline({
-      paused: true,
-      onUpdate: paint,
-      onComplete: updateButton,
-    });
-    timeline.to(clock, {
-      ms: duration,
-      duration: (duration * 3) / 1000,
-      ease: 'none',
-    });
+  function simulationPlayer(controls, duration, draw) {
+    const slider = controls.querySelector('input'),
+      output = controls.querySelector('output');
+    const pause = controls.querySelector('#pause'),
+      clock = { ms: 0 };
+    let start = 0,
+      end = duration,
+      tween;
     slider.max = duration;
-
     function paint() {
       const time = Math.round(clock.ms);
       slider.value = time;
@@ -26,53 +18,55 @@ const LabPlayback = (() => {
       output.textContent = sec(time);
       draw(time);
     }
-    function updateButton() {
-      pause.textContent =
-        timeline.progress() === 1
-          ? '↻ 再播放'
-          : timeline.paused()
-            ? '▷ 播放'
-            : 'Ⅱ 暂停';
-    }
-    function replay() {
-      timeline.restart();
+    function play() {
+      tween?.kill();
+      if (clock.ms >= end) clock.ms = start;
       paint();
-      updateButton();
+      pause.textContent = 'Ⅱ 暂停';
+      tween = gsap.to(clock, {
+        ms: end,
+        duration: ((end - clock.ms) * 3) / 1000,
+        ease: 'none',
+        onUpdate: paint,
+        onComplete: () => {
+          pause.textContent = '↻ 再播放';
+        },
+      });
+    }
+    function segment(from, to) {
+      tween?.kill();
+      start = from;
+      end = to;
+      clock.ms = from;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        clock.ms = end;
+        paint();
+        pause.textContent = '↻ 再播放';
+      } else play();
     }
     pause.onclick = () => {
-      if (timeline.progress() === 1) return replay();
-      timeline.paused(!timeline.paused());
-      updateButton();
+      if (tween?.isActive()) {
+        tween.pause();
+        pause.textContent = '▷ 播放';
+      } else play();
     };
-    controls.querySelector('#replay').onclick = replay;
+    controls.querySelector('#replay').onclick = () => {
+      clock.ms = start;
+      play();
+    };
     slider.oninput = () => {
-      timeline.pause().progress(Number(slider.value) / duration);
+      tween?.kill();
+      start = 0;
+      end = duration;
+      clock.ms = Number(slider.value);
       paint();
-      updateButton();
+      pause.textContent = clock.ms === end ? '↻ 再播放' : '▷ 播放';
     };
-    if (previous) {
-      timeline.progress(previous.progress);
-      if (previous.playing) timeline.play();
-    } else if (matchMedia('(prefers-reduced-motion: reduce)').matches)
-      timeline.progress(1);
-    else timeline.play();
-    paint();
-    updateButton();
-    return {
-      snapshot: () => ({
-        progress: timeline.progress(),
-        playing: timeline.isActive(),
-      }),
-      stop: () => timeline.kill(),
-    };
+    return { segment, stop: () => tween?.kill() };
   }
 
   // Request rows share a single simulated clock, including optional wait intervals.
-  function requestTimeline(
-    root,
-    { tasks, duration, describe, wait },
-    previous,
-  ) {
+  function requestTimeline(root, { tasks, duration, describe, wait }) {
     const percent = (ms) => (ms / duration) * 100 + '%';
     const ticks = [0, 0.25, 0.5, 0.75, 1]
       .map(
@@ -109,14 +103,13 @@ const LabPlayback = (() => {
         const message = describe(time);
         if (message !== status.textContent) status.textContent = message;
       },
-      previous,
     );
   }
 
   function playbackButtons(className) {
     return `<div class="${className}"><button id="replay">↻ 重播</button><button id="pause" aria-pressed="false">Ⅱ 暂停</button></div>`;
   }
-  function packetPlayer(root, signal) {
+  function packetPlayer(root, signal, { direction = 'alternate', color } = {}) {
     const packet = root.querySelector('.packet');
     const pause = root.querySelector('#pause'),
       replay = root.querySelector('#replay');
@@ -124,12 +117,13 @@ const LabPlayback = (() => {
     if (!packet) return () => {};
     const route = root.querySelector('[data-packet-path]').getAttribute('d');
     packet.style.offsetPath = 'path("' + route + '")';
+    if (color) packet.setAttribute('fill', color);
     const animation = packet.animate(
       [{ offsetDistance: '0%' }, { offsetDistance: '100%' }],
       {
         duration: 1600,
         iterations: Infinity,
-        direction: 'alternate',
+        direction,
         easing: 'ease-in-out',
       },
     );

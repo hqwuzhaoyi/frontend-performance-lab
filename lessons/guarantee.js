@@ -4,7 +4,7 @@ const guaranteeLessons = (() => {
     LabUI;
   const { C, svg, txt, iso, comparisonChart } = LabGraphics;
   const { playbackButtons, packetPlayer } = LabPlayback;
-  function rum(r) {
+  function rum(r, context) {
     let vers = 1,
       device = 0;
     const s = slot(r);
@@ -32,7 +32,7 @@ const guaranteeLessons = (() => {
         ]) +
         note('虚构 RUM 分组数据。P75 是组内分位数，不可直接平均为全局 P75。');
     }
-    switcher(
+    const selectVersion = switcher(
       r,
       ['V1.0 基线', 'V1.1 新版'],
       (i) => {
@@ -43,10 +43,24 @@ const guaranteeLessons = (() => {
     );
     const holder = document.createElement('div');
     r.insertBefore(holder, s);
-    switcher(holder, ['普通笔记本', '高性能桌面'], (i) => {
+    const selectDevice = switcher(holder, ['普通笔记本', '高性能桌面'], (i) => {
       device = i;
       draw();
     });
+    context.steps(
+      [
+        ['旧版基线', '先看普通笔记本的旧版 P75，作为对照基线。'],
+        ['比较新版本', '保持设备相同，只切换版本。P75 从 2.30 s 升至 3.10 s。'],
+        [
+          '切换设备',
+          '在同一新版中切到高性能桌面，P75 只有 1.45 s。分组解释了本地难以复现的原因。',
+        ],
+      ],
+      (i) => {
+        selectVersion(i ? 1 : 0);
+        selectDevice(i === 2 ? 1 : 0);
+      },
+    );
   }
   function chunk(r, context) {
     let stop;
@@ -96,9 +110,20 @@ const guaranteeLessons = (() => {
         draw();
       };
     }
-    draw();
+    context.steps(
+      [
+        ['旧版会话', '浏览器按 V1 文档中的文件名请求预览模块，CDN 返回 200。'],
+        ['发布 V2', '只保留 V2 资源后，旧会话仍会发出 V1 请求，得到 404。'],
+        ['保留旧资源', '让两个版本的静态资源共存，观察旧文件请求恢复成功。'],
+      ],
+      (i) => {
+        deployed = i > 0;
+        keep = i === 2;
+        draw();
+      },
+    );
   }
-  function budget(root) {
+  function budget(root, context) {
     let size = 2500,
       limit = 800;
     const summary = slot(root);
@@ -126,19 +151,40 @@ const guaranteeLessons = (() => {
       limit = Number(input.value);
       draw();
     };
-    root.querySelector('#ci').onclick = () => {
+    const runCheck = () => {
       const ok = size <= limit;
       result.innerHTML = badge(
         ok ? 'PASS · 允许进入下一阶段' : 'FAIL · 阻断发布，检查新增依赖',
         ok,
       );
     };
-    switcher(root, ['PDF 静态引入', 'PDF 按需加载'], (index) => {
-      size = index ? 500 : 2500;
-      draw();
-    });
+    root.querySelector('#ci').onclick = runCheck;
+    const selectMode = switcher(
+      root,
+      ['PDF 静态引入', 'PDF 按需加载'],
+      (index) => {
+        size = index ? 500 : 2500;
+        draw();
+      },
+    );
+    context.steps(
+      [
+        ['设定预算', '首屏脚本的体积上限设为 800 KB，基线为 500 KB。'],
+        ['检查静态引入', '新增预览依赖后首屏达到 2500 KB，本次预算检查失败。'],
+        [
+          '验证按需加载',
+          '将 PDF 改为按需加载，首屏回落到 500 KB，重新计算检查结果。',
+        ],
+      ],
+      (i) => {
+        limit = 800;
+        input.value = limit;
+        selectMode(i === 2 ? 1 : 0);
+        if (i) runCheck();
+      },
+    );
   }
-  function release(r) {
+  function release(r, context) {
     const $ = (id) => r.querySelector('#' + id);
     let mode = 0,
       ran = false;
@@ -189,11 +235,18 @@ const guaranteeLessons = (() => {
         draw();
       };
     }
-    switcher(r, ['正常版本', '性能 / 异常退化', '样本不足'], (i) => {
-      mode = i;
-      ran = false;
-      draw();
-    });
+    context.steps(
+      [
+        ['正常版本', '样本充足且各项指标达标，允许扩大灰度。'],
+        ['性能退化', '同样的门禁下，新版延迟与异常率升高，暂停放量。'],
+        ['样本不足', '指标看似正常，但只有 16 个样本，应继续观察。'],
+      ],
+      (i) => {
+        mode = i;
+        ran = true;
+        draw();
+      },
+    );
   }
   function closing(root, context) {
     const stages = [

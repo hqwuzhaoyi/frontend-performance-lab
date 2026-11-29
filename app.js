@@ -11,10 +11,11 @@ const scenes = {
   ...investigateLessons,
   ...guaranteeLessons,
 };
+const lastSteps = new Map();
 let page = 0;
 let sequence = [],
   step = 0;
-let activeScene;
+let activeScene, drawStep, reading;
 const directory = Classroom.courseDirectory($('chapters'), groups, (lesson) =>
   destination(all.findIndex((l) => l.id === lesson.id)),
 );
@@ -29,50 +30,52 @@ function advance(delta) {
   const target = step + delta;
   if (sequence.length && target >= 0 && target < sequence.length)
     go(page, target);
-  else go(page + delta);
+  else if (delta > 0) go(page + 1);
+  else if (page > 0) {
+    go(page - 1, lastSteps.get(page - 1) ?? 0);
+  }
 }
 function render(i, n) {
   const l = all[i];
-  activeScene?.abort();
-  activeScene = new AbortController();
-  page = i;
-  step = n;
-  sequence = [];
-  let reading = { take: l.take, goals: [l.take], changes: [] };
-  directory(l);
   const root = $('visual');
-  root.replaceChildren();
-  scenes[l.visual](root, {
-    signal: activeScene.signal,
-    next: () => go(i + 1),
-    restart: () => go(0),
-    steps(items, draw) {
-      sequence = items;
-      step = Math.min(step, items.length - 1);
-      draw(step);
-    },
-    reading(notes) {
-      reading = { ...reading, ...notes };
-    },
-  });
-  if (!sequence.length) step = 0;
-  const items = sequence.length
-    ? sequence.map((s) => s[0])
-    : l.group.lessons.map((s) => s.title);
-  const current = sequence.length ? step : l.li;
-  const unit = sequence.length ? '步' : '课';
+  if (!activeScene || page !== i) {
+    activeScene?.abort();
+    activeScene = new AbortController();
+    page = i;
+    directory(l);
+    root.replaceChildren();
+    root.dataset.lesson = l.visual;
+    sequence = [];
+    scenes[l.visual](root, {
+      signal: activeScene.signal,
+      jump: (n) => go(i, n),
+      restart: () => go(0),
+      steps(items, draw) {
+        sequence = items;
+        drawStep = draw;
+      },
+      reading(notes) {
+        Object.assign(reading, notes);
+      },
+    });
+  }
+  step = Math.max(0, Math.min(n, sequence.length - 1));
+  reading = { take: l.take, goals: [l.take], changes: [] };
+  lastSteps.set(i, sequence.length - 1);
+  drawStep(step);
+  const items = sequence.map((item) => item[0]);
+  const current = step;
+  const unit = '步';
   $('crumb').textContent =
     `0${l.gi + 1}. ${l.group.cn}　/　第 ${l.li + 1} 课，共 ${l.group.lessons.length} 课`;
   $('heading').textContent = l.title;
   $('subtitle').textContent = l.sub;
   $('meta').innerHTML =
     `<span>◷　${esc(l.notes.match(/^[\D]*?(\d+)\s*min/)?.[1] || '3')} 分钟</span><span>▤　${sequence.length ? items.length + ' 步' : l.group.name}</span>`;
-  $('timelineTitle').textContent = sequence.length ? '本课内容' : '本章课程';
+  $('timelineTitle').textContent = '本课内容';
   $('count').textContent = $('position').textContent =
     `第 ${current + 1} / ${items.length} ${unit}`;
-  Classroom.stepTrack($('track'), items, current, (j) =>
-    sequence.length ? go(i, j) : go(i - l.li + j),
-  );
+  Classroom.stepTrack($('track'), items, current, (j) => go(i, j));
   Classroom.lessonReader(
     document.querySelector('.rail'),
     l,
@@ -92,7 +95,8 @@ function render(i, n) {
   $('sidebar').classList.remove('open');
   $('menu').setAttribute('aria-expanded', 'false');
   document.title = l.title + ' · Performance Lab';
-  window.scrollTo(0, 0);
+  document.querySelector('.reader-body').scrollTop = 0;
+  fitStage();
 }
 function fromHash() {
   const [, group, number, part] = location.hash.split('/');
@@ -161,7 +165,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (
-    $('finder').open ||
+    document.querySelector('dialog[open]') ||
     e.ctrlKey ||
     e.metaKey ||
     e.altKey ||
@@ -181,5 +185,34 @@ window.addEventListener('keydown', (e) => {
     $('pause').click();
   }
 });
+// The diagram receives the space left by the header and lesson timeline.
+function fitStage() {
+  const viewport = document.querySelector('.stage'),
+    scene = $('visual');
+  const scale = Math.min(
+    1,
+    viewport.clientHeight / Math.max(1, scene.offsetHeight),
+  );
+  scene.style.setProperty('--scene-scale', String(scale));
+}
+const fitObserver = new ResizeObserver(fitStage);
+fitObserver.observe($('visual'));
+fitObserver.observe(document.querySelector('.stage'));
+$('material').onclick = () => {
+  const content = $('extraContent');
+  const lesson = all[page],
+    question = document.createElement('h3'),
+    detail = document.createElement('p');
+  question.textContent = lesson.question;
+  detail.textContent = lesson.detail;
+  content.replaceChildren(
+    question,
+    detail,
+    ...Array.from($('visual').querySelectorAll('.detail,.code'), (el) =>
+      el.cloneNode(true),
+    ),
+  );
+  $('extra').showModal();
+};
 window.addEventListener('hashchange', fromHash);
 fromHash();

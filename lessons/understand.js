@@ -4,16 +4,37 @@ const understandLessons = (() => {
   const { C, svg, txt, rect, browser, browserPreview } = LabGraphics;
   const { requestTimeline, playbackButtons, packetPlayer } = LabPlayback;
   function opening(r, context) {
-    const $ = (id) => r.querySelector('#' + id);
-    const s = slot(r);
-    s.innerHTML =
-      browser(0) +
-      `<div class="center" style="min-height:95px"><strong>What happens after Enter?</strong></div>`;
-    r.insertAdjacentHTML(
-      'beforeend',
-      actions([['enter', '按下 Enter · 开始追踪 →']]),
+    context.steps(
+      [
+        ['按下回车', '在地址栏输入订单页 URL，浏览器开始导航。'],
+        ['应用初始化', 'HTML 到达后，应用开始执行，用户还看不到订单数据。'],
+        ['看到骨架', '表格已有轮廓，订单请求仍在进行。'],
+        [
+          '订单可用',
+          '订单行出现，可以开始查询和预览。接下来沿网络链路拆解这次等待。',
+        ],
+      ],
+      (i) => {
+        r.innerHTML =
+          browser([0, 1, 2, 4][i]) +
+          pipeline(
+            [
+              ['导航', 'URL'],
+              ['初始化', 'HTML / JS'],
+              ['取数', 'API'],
+              ['就绪', '订单表格'],
+            ],
+            i,
+          );
+        if (!i) {
+          r.insertAdjacentHTML(
+            'beforeend',
+            actions([['enter', '按下 Enter · 开始追踪 →']]),
+          );
+          r.querySelector('#enter').onclick = () => context.jump(1);
+        }
+      },
     );
-    $('enter').onclick = () => context.next();
   }
   const journey = [
     [
@@ -75,7 +96,9 @@ const understandLessons = (() => {
   </g>`;
   }
   function lifecycle(root, context) {
+    let stop;
     context.steps(journey, (i) => {
+      stop?.();
       const changes = [
         ['解析目标 URL'],
         ['获得服务器 IP', 'DNS 查询耗时 20 ms'],
@@ -130,7 +153,10 @@ const understandLessons = (() => {
       ${playbackButtons('playback')}
       ${svg(720, 370, line + laptop() + keyboard + capsule(94, 95, 222, 'https://orders.example.com') + capsule(198, 310, 62, '用户') + node + (i ? capsule(441, 48, 139, phase[5]) : ''), 'scene')}
       <div class="scene-legend">🟠 请求　🟢 响应　🟡 握手　·　模拟耗时</div>`;
-      packetPlayer(root, context.signal);
+      stop = packetPlayer(root, context.signal, {
+        direction: i === 4 ? 'reverse' : i === 3 ? 'normal' : 'alternate',
+        color: i === 2 ? '#dbaf4a' : i === 4 ? '#78aa80' : '#da9050',
+      });
     });
   }
   function render(r, context) {
@@ -185,6 +211,16 @@ const understandLessons = (() => {
             : '等待下一项资源';
       },
     });
+    context.steps(
+      [
+        ['加载文档', '文档在 220 ms 返回，脚本和样式随后开始下载。'],
+        ['执行脚本', '从 750 ms 开始执行入口脚本，权限和字典请求尚未发出。'],
+        ['获取订单', '字典加载完成，订单接口在 1.75 s 发出，300 ms 后返回。'],
+        ['渲染表格', '数据抵达后，表格还需 800 ms 才能操作。'],
+      ],
+      (i) =>
+        player.segment([0, 750, 1750, 2050][i], [750, 1750, 2050, 2850][i]),
+    );
     context.signal.addEventListener('abort', player.stop, { once: true });
     root.insertAdjacentHTML(
       'beforeend',

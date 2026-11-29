@@ -189,6 +189,7 @@ const LabGraphics = (() => {
     );
     root.querySelector('#' + resetId).onclick = () => set(initial);
     draw();
+    return set;
   }
 
   return {

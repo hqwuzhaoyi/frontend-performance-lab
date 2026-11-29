@@ -35,7 +35,7 @@ const measureLessons = (() => {
         note(p[i][1] + '。示意数据；LCP 不一定先于 Business Ready。');
     });
   }
-  function vitals(r) {
+  function vitals(r, context) {
     const $ = (id) => r.querySelector('#' + id);
     r.innerHTML =
       '<div class="metric-grid">' +
@@ -51,48 +51,57 @@ const measureLessons = (() => {
         .join('') +
       '</div><div class="stack" id="vital-visual"></div>';
     let s = $('vital-visual');
-    switcher(s, ['LCP', 'INP', 'CLS', '业务就绪'], (i) => {
-      let old = s.querySelector('.vital-body');
-      if (old) old.remove();
-      const div = document.createElement('div');
-      div.className = 'vital-body stack';
-      div.innerHTML = [
-        browser(3) +
-          note('最大符合条件的内容元素呈现。图片/文本等可能成为候选。'),
-        svg(
-          600,
-          110,
-          rect(15, 30, 235, 34, C.amber) +
-            rect(251, 30, 135, 34, C.green) +
-            rect(387, 30, 180, 34, C.purple) +
-            txt(132, 51, '输入延迟', 13, 'middle', '#fff') +
-            txt(318, 51, '处理耗时', 13, 'middle', '#fff') +
-            txt(477, 51, '呈现延迟', 13, 'middle', '#fff') +
-            txt(15, 90, 'Input', 12, 'start') +
-            txt(567, 90, 'Next Paint', 12, 'end'),
-        ) + note('示意一次交互；INP 基于整个页面生命周期内的交互。'),
-        svg(
-          600,
-          180,
-          rect(15, 10, 270, 150, 'var(--soft)', 'var(--line)') +
-            rect(315, 10, 270, 150, 'var(--soft)', 'var(--line)') +
-            rect(30, 30, 240, 40, C.gray) +
-            rect(30, 80, 240, 50, C.green) +
-            rect(330, 30, 240, 76, C.amber) +
-            '<g class="layout-shift">' +
-            rect(330, 115, 240, 35, C.green) +
-            '</g>' +
-            txt(150, 175, '原布局', 11) +
-            txt(450, 175, '意外布局偏移', 11),
-        ) + note('布局偏移度量不带时间单位；关注意外移动，而非正常交互预期。'),
-        browser(4) +
-          note('自定义业务里程碑：订单数据、权限和核心操作均已可用。'),
-      ][i];
-      s.append(div);
-    });
+    context.steps(
+      [
+        ['LCP', '观察视口中最大内容元素何时呈现。'],
+        ['INP', '一次交互经历排队、执行回调和呈现下一帧三个阶段。'],
+        ['CLS', '右侧内容块被晚到的元素向下推移。'],
+        ['业务就绪', '订单数据和核心操作全部可用后，才达到业务就绪。'],
+      ],
+      (i) => {
+        let old = s.querySelector('.vital-body');
+        if (old) old.remove();
+        const div = document.createElement('div');
+        div.className = 'vital-body stack';
+        div.innerHTML = [
+          browser(3) +
+            note('最大符合条件的内容元素呈现。图片/文本等可能成为候选。'),
+          svg(
+            600,
+            110,
+            rect(15, 30, 235, 34, C.amber) +
+              rect(251, 30, 135, 34, C.green) +
+              rect(387, 30, 180, 34, C.purple) +
+              txt(132, 51, '输入延迟', 13, 'middle', '#fff') +
+              txt(318, 51, '处理耗时', 13, 'middle', '#fff') +
+              txt(477, 51, '呈现延迟', 13, 'middle', '#fff') +
+              txt(15, 90, 'Input', 12, 'start') +
+              txt(567, 90, 'Next Paint', 12, 'end'),
+          ) + note('示意一次交互；INP 基于整个页面生命周期内的交互。'),
+          svg(
+            600,
+            180,
+            rect(15, 10, 270, 150, 'var(--soft)', 'var(--line)') +
+              rect(315, 10, 270, 150, 'var(--soft)', 'var(--line)') +
+              rect(30, 30, 240, 40, C.gray) +
+              rect(30, 80, 240, 50, C.green) +
+              rect(330, 30, 240, 76, C.amber) +
+              '<g class="layout-shift">' +
+              rect(330, 115, 240, 35, C.green) +
+              '</g>' +
+              txt(150, 175, '原布局', 11) +
+              txt(450, 175, '意外布局偏移', 11),
+          ) +
+            note('布局偏移度量不带时间单位；关注意外移动，而非正常交互预期。'),
+          browser(4) +
+            note('自定义业务里程碑：订单数据、权限和核心操作均已可用。'),
+        ][i];
+        s.append(div);
+      },
+    );
   }
-  function lcp(root) {
-    timingBreakdown(root, {
+  function lcp(root, context) {
+    const set = timingBreakdown(root, {
       metric: 'LCP（模拟）',
       bottleneck: '主要瓶颈',
       threshold: 2500,
@@ -112,6 +121,29 @@ const measureLessons = (() => {
       description:
         '四段加总；图片型 LCP 教学模拟。真实优化会改变依赖关系，收益不保证独立。',
     });
+    context.steps(
+      [
+        [
+          '原始关键路径',
+          '图片型 LCP 共 2.80 s，其中等待资源被发现就占了 1.10 s。',
+        ],
+        ['压缩图片', '把下载从 350 ms 减至 150 ms，总耗时只减少 200 ms。'],
+        [
+          '提前发现',
+          '在压缩基础上让浏览器提前发现图片，资源加载延迟降至 100 ms。',
+        ],
+        ['解除渲染阻塞', '把最终渲染延迟降到 100 ms，观察四段的占比如何变化。'],
+      ],
+      (i) =>
+        set(
+          [
+            [600, 1100, 350, 750],
+            [600, 1100, 150, 750],
+            [600, 100, 150, 750],
+            [600, 100, 150, 100],
+          ][i],
+        ),
+    );
   }
   function business(r, context) {
     const $ = (id) => r.querySelector('#' + id);
@@ -127,7 +159,9 @@ const measureLessons = (() => {
           'marklog',
         ),
     );
-    $('markrun').onclick = async () => {
+    let runId = 0;
+    const measure = async () => {
+      const id = ++runId;
       const b = $('markrun'),
         log = $('marklog');
       b.disabled = true;
@@ -138,7 +172,7 @@ const measureLessons = (() => {
       performance.mark('orders:start');
       log.textContent = '模拟加载权限和订单…';
       await new Promise((resolve) => setTimeout(resolve, 550));
-      if (context.signal.aborted) return;
+      if (context.signal.aborted || id !== runId) return;
       showStage(4);
       performance.mark('orders:ready');
       const m = performance.measure(
@@ -154,6 +188,24 @@ const measureLessons = (() => {
         b.disabled = false;
       }
     };
+    $('markrun').onclick = measure;
+    context.steps(
+      [
+        ['起点标记', '订单导航开始时记录 orders:start。'],
+        ['业务准备中', '应用加载权限和订单，表格仍在等待数据。'],
+        [
+          '测量就绪',
+          '运行一次真实的 User Timing 实验，观察终点标记和实际测得的间隔。',
+        ],
+      ],
+      (i) => {
+        runId++;
+        $('markrun').disabled = false;
+        showStage([0, 2, 4][i]);
+        $('marklog').textContent = ['orders:start', '等待权限和订单…', ''][i];
+        if (i === 2) measure();
+      },
+    );
   }
 
   return { milestones, vitals, lcp, business };
