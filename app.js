@@ -63,7 +63,106 @@ V.milestones=r=>{const p=[['Navigation','开始导航',0],['TTFB','收到首字�
 V.vitals=r=>{r.innerHTML='<div class="metric-grid">'+[['LCP','≤ 2.5 s','加载性能'],['INP','≤ 200 ms','交互响应'],['CLS','≤ 0.1','布局稳定性']].map(([a,b,c])=>`<div class="metric"><b>${a}</b><em>${b}</em><span>${c}</span></div>`).join('')+'</div><div class="stack" id="vital-visual"></div>';let s=$('vital-visual');switcher(s,['LCP','INP','CLS','业务就绪'],i=>{let old=s.querySelector('.vital-body');if(old)old.remove();const div=document.createElement('div');div.className='vital-body stack';div.innerHTML=[browser(3)+note('最大符合条件的内容元素呈现。图片/文本等可能成为候选。'),svg(600,110,rect(15,30,235,34,C.amber)+rect(251,30,135,34,C.green)+rect(387,30,180,34,C.purple)+txt(132,51,'输入延迟',13,'middle','#fff')+txt(318,51,'处理耗时',13,'middle','#fff')+txt(477,51,'呈现延迟',13,'middle','#fff')+txt(15,90,'Input',12,'start')+txt(567,90,'Next Paint',12,'end'))+note('示意一次交互；INP 基于整个页面生命周期内的交互。'),svg(600,180,rect(15,10,270,150,'var(--soft)','var(--line)')+rect(315,10,270,150,'var(--soft)','var(--line)')+rect(30,30,240,40,C.gray)+rect(30,80,240,50,C.green)+rect(330,30,240,76,C.amber)+rect(330,115,240,35,C.green)+txt(150,175,'原布局',11)+txt(450,175,'意外布局偏移',11))+note('布局偏移度量不带时间单位；关注意外移动，而非正常交互预期。'),browser(4)+note('自定义业务里程碑：订单数据、权限和核心操作均已可用。')][i];s.append(div)})};
 V.lcp=r=>{let v=[600,1100,350,750];const labels=['TTFB','资源加载延迟','资源加载时长','元素渲染延迟'],colors=[C.blue,C.amber,C.green,C.purple],s=slot(r);function update(){const t=v.reduce((a,b)=>a+b,0);s.innerHTML=stats(['LCP（模拟）',sec(t),t<=2500?'good':'bad'],['主要瓶颈',labels[v.indexOf(Math.max(...v))]])+stackBar(v,colors)+legend(labels.map((l,i)=>[l,colors[i]]))}const set=sliders(r,labels,v,[3000,3000,3000,3000],update);r.insertAdjacentHTML('beforeend',actions([['lcp-compress','压缩图片'],['lcp-priority','提前发现图片'],['lcp-render','解除渲染阻塞'],['lcp-reset','重置']]));$('lcp-compress').onclick=()=>set([v[0],v[1],150,v[3]]);$('lcp-priority').onclick=()=>set([v[0],100,v[2],v[3]]);$('lcp-render').onclick=()=>set([v[0],v[1],v[2],100]);$('lcp-reset').onclick=()=>set([600,1100,350,750]);r.insertAdjacentHTML('beforeend',note('四段加总；图片型 LCP 教学模拟。真实优化会改变依赖关系，收益不保证独立。'));update()};
 V.business=r=>{r.innerHTML=browser(4)+code(`performance.mark('orders:start');\n// 权限、核心数据和交互均已就绪\nperformance.mark('orders:ready');\nperformance.measure(\n  'orders:business-ready',\n  'orders:start', 'orders:ready'\n);`)+`<div class="labbox"><p>真实 User Timing：模拟请求完成后记录业务就绪标记。</p><div class="actions"><button class="action" id="markrun">运行打点实验</button></div><div class="lablog" id="marklog" role="status"></div></div>`;$('markrun').onclick=async()=>{const ep=epoch,b=$('markrun'),log=$('marklog');b.disabled=true;performance.clearMarks('orders:start');performance.clearMarks('orders:ready');performance.clearMeasures('orders:business-ready');performance.mark('orders:start');log.textContent='模拟加载权限和订单…';await new Promise(resolve=>setTimeout(resolve,550));performance.mark('orders:ready');const m=performance.measure('orders:business-ready','orders:start','orders:ready');if(ep===epoch){log.textContent='orders:business-ready = '+m.duration.toFixed(1)+' ms（本机真实测量，业务请求为定时器模拟）';b.disabled=false}}};
-V.waterfall=r=>{const s=slot(r);switcher(r,['原始串行','移除无效依赖'],i=>{const ts=[['应用初始化',0,400,C.blue],['用户信息',400,700,C.green],['权限查询',700,1000,C.green],['字典查询',1000,1500,C.purple],['订单列表',i?1000:1500,i?1300:1800,C.green]];s.innerHTML=stats(['订单 API','300 ms','good'],['订单数据返回',fmt(ts[4][2]),i?'good':'bad'])+waterfall(ts,2000,ts[4][2])+code(i?`await loadUser();\nawait loadPermissions();\nconst [dict, orders] = await Promise.all([\n  loadDictionary(), loadOrders()\n]);`:`await loadUser();\nawait loadPermissions();\nawait loadDictionary();\nawait loadOrders();`)+note(i?'示例订单数据提前 500 ms 返回；如果呈现仍依赖字典，完整业务就绪收益需另算。':'先定位订单请求的 Initiator 和前序依赖。模拟耗时。')})};
+// One simulated second takes three seconds on screen so the request handoffs are visible.
+function simulationPlayer(controls, duration, draw, previous) {
+  const clock = {ms: 0};
+  const slider = controls.querySelector('input');
+  const output = controls.querySelector('output');
+  const pause = controls.querySelector('#pause');
+  const timeline = gsap.timeline({paused: true, onUpdate: paint, onComplete: updateButton});
+  timeline.to(clock, {ms: duration, duration: duration * 3 / 1000, ease: 'none'});
+  slider.max = duration;
+
+  function paint() {
+    const time = Math.round(clock.ms);
+    slider.value = time;
+    slider.setAttribute('aria-valuetext', fmt(time));
+    output.textContent = sec(time);
+    draw(time);
+  }
+  function updateButton() {
+    pause.textContent = timeline.progress() === 1 ? '↻ 再播放' : timeline.paused() ? '▷ 播放' : 'Ⅱ 暂停';
+  }
+  function replay() {
+    timeline.restart();
+    paint();
+    updateButton();
+  }
+  pause.onclick = () => {
+    if (timeline.progress() === 1) return replay();
+    timeline.paused(!timeline.paused());
+    updateButton();
+  };
+  controls.querySelector('#replay').onclick = replay;
+  slider.oninput = () => {
+    timeline.pause().progress(Number(slider.value) / duration);
+    paint();
+    updateButton();
+  };
+  if (previous) {
+    timeline.progress(previous.progress);
+    if (previous.playing) timeline.play();
+  } else if (matchMedia('(prefers-reduced-motion: reduce)').matches) timeline.progress(1);
+  else timeline.play();
+  paint();
+  updateButton();
+  return {
+    snapshot: () => ({progress: timeline.progress(), playing: timeline.isActive()}),
+    stop: () => timeline.kill()
+  };
+}
+
+V.waterfall = root => {
+  const duration = 2000;
+  const area = slot(root);
+  let player;
+  releaseScene = () => player?.stop();
+
+  switcher(root, ['原始串行', '移除无效依赖'], parallel => {
+    const previous = player?.snapshot();
+    player?.stop();
+    const start = parallel ? 1000 : 1500;
+    const end = start + 300;
+    const tasks = [
+      ['应用初始化', 0, 400, C.blue],
+      ['用户信息', 400, 700, C.green],
+      ['权限查询', 700, 1000, C.green],
+      ['字典查询', 1000, 1500, C.purple],
+      ['订单列表', start, end, C.green]
+    ];
+    const rows = tasks.map(([name, from, to, color], i) => {
+      const wait = !parallel && i === 4 ? '<span class="wf-wait">等待字典</span>' : '';
+      return `<div class="wf-row"><b>${name}</b><div class="wf-lane">${wait}<span class="wf-span" style="left:${from / duration * 100}%;width:${(to - from) / duration * 100}%;--fill:${color}"><i></i></span></div><small>${to-from} ms</small></div>`;
+    }).join('');
+    const example = parallel
+      ? 'await loadPermissions();\nconst dictionary = loadDictionary();\nconst orders = await loadOrders();'
+      : 'await loadPermissions();\nawait loadDictionary();\nconst orders = await loadOrders();';
+    area.innerHTML = stats(['订单 API 耗时', '300 ms'], ['订单数据返回', sec(end)], ['提前返回', parallel ? '500 ms' : '—']) +
+      `<section class="wf-chart" aria-label="模拟请求瀑布图">
+        <div class="wf-axis"><span>0</span><span>0.5</span><span>1.0</span><span>1.5</span><span>2 s</span></div>
+        <div class="wf-rows">${rows}<div class="wf-overlay"><i class="wf-head"></i></div></div>
+      </section>
+      <div class="wf-controls"><button id="pause"></button><button id="replay">↻ 重播</button><input type="range" min="0" step="10" aria-label="模拟时间"><output></output></div>
+      <p class="wf-status"></p>` + code(example) +
+      note('模拟耗时。两个方案都要先完成权限查询。订单返回后，界面若仍需字典才能呈现，应另行测量业务就绪时间。');
+    const bars = [...area.querySelectorAll('.wf-span i')];
+    const head = area.querySelector('.wf-head');
+    const status = area.querySelector('.wf-status');
+    player = simulationPlayer(area.querySelector('.wf-controls'), duration, time => {
+      head.style.left = time / duration * 100 + '%';
+      bars.forEach((bar, i) => {
+        const [, from, to] = tasks[i];
+        bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, (time-from)/(to-from))) + ')';
+      });
+      let message;
+      if (time < 1000) message = time < 400 ? '应用正在初始化' : time < 700 ? '正在获取用户信息' : '正在查询权限';
+      else if (time < start) message = '权限已就绪，订单仍在等待字典';
+      else if (time < end) message = parallel ? '权限已就绪，字典和订单正在并行请求' : '字典已返回，订单请求开始执行';
+      else message = '订单数据已于 ' + sec(end) + ' 返回' + (parallel && time < 1500 ? '，字典仍在加载' : '');
+      if (status.textContent !== message) status.textContent = message;
+    }, previous);
+  });
+};
 V.loading=r=>{r.innerHTML=svg(600,135,txt(5,14,'Network',12,'start')+rect(5,23,132,26,C.green)+txt(71,40,'API 300ms',12,'middle','#fff')+path('M137 17V116',C.green,2)+txt(5,66,'Main Thread',12,'start')+rect(137,75,170,28,C.amber)+rect(309,75,155,28,'#c69050')+rect(466,75,128,28,C.purple)+txt(222,93,'数据处理',12,'middle','#fff')+txt(387,93,'组件渲染',12,'middle','#fff')+txt(530,93,'Layout',12,'middle','#fff')+txt(365,123,'接口完成，主线程仍在工作',11,'middle','var(--muted)'))+`<div class="labbox"><p>真实实验：打开 Chrome DevTools → Performance，开始录制，再运行实验。点击「测试响应」观察 UI 响应。CPU 工作总预算约 600 ms，切片主动让出主线程。</p><div class="actions"><button class="action" id="block">同步 Long Task</button><button class="action" id="yield">拆分为短任务</button><button class="iconbtn" id="ping">测试响应</button></div><div class="lablog" id="tasklog" role="status">准备就绪 · 只在点击时执行</div></div>`;let running=false,pings=0;const ep=epoch;function burn(ms){const start=performance.now();let a=0;while(performance.now()-start<ms){a+=Math.sqrt(a+1)%97}return a}async function run(split){if(running)return;running=true;const b=$('block'),y=$('yield'),log=$('tasklog');b.disabled=y.disabled=true;log.textContent='正在执行…';await new Promise(requestAnimationFrame);await new Promise(z=>setTimeout(z,20));if(ep!==epoch)return;const start=performance.now(),name=split?'split-task':'long-task';performance.mark(name+':start');if(split){for(let i=0;i<20;i++){if(ep!==epoch)return;burn(30);await new Promise(z=>setTimeout(z,0))}}else burn(600);performance.mark(name+':end');performance.measure(name,name+':start',name+':end');if(ep===epoch){log.textContent=`${name}: ${(performance.now()-start).toFixed(1)} ms · 请在 Performance 面板检查任务与渲染机会`;b.disabled=y.disabled=false;running=false}}$('block').onclick=()=>run(false);$('yield').onclick=()=>run(true);$('ping').onclick=()=>{pings++;$('tasklog').textContent='测试响应 #'+pings+' @ '+performance.now().toFixed(1)+' ms'}};
 V.inp=r=>{let v=[550,250,150];const labels=['输入延迟','事件处理','呈现延迟'],s=slot(r);function update(){const t=v.reduce((a,b)=>a+b,0),x=12,w=576;let at=x;let g=txt(x,16,'用户输入',11,'start');v.forEach((n,i)=>{let ww=t?n/t*w:0;g+=rect(at,30,Math.max(0,ww-2),40,[C.amber,C.green,C.purple][i]);if(ww>65)g+=txt(at+ww/2,54,labels[i],12,'middle','#fff');at+=ww});g+=path(`M${x} 78v8H${x+w}v-8`,'var(--muted)')+txt(x+w,101,'下一帧呈现',11,'end');s.innerHTML=stats(['单次交互延迟',fmt(t),t<=200?'good':'bad'],['最耗时阶段',labels[v.indexOf(Math.max(...v))]])+svg(600,110,g)+legend(labels.map((l,i)=>[l,[C.amber,C.green,C.purple][i]]))}let set=sliders(r,labels,v,[2000,1500,1500],update);r.insertAdjacentHTML('beforeend',actions([['inp-yield','减少输入排队'],['inp-work','减少处理工作'],['inp-render','减少呈现延迟'],['inp-reset','重置']]));$('inp-yield').onclick=()=>set([50,v[1],v[2]]);$('inp-work').onclick=()=>set([v[0],50,v[2]]);$('inp-render').onclick=()=>set([v[0],v[1],50]);$('inp-reset').onclick=()=>set([550,250,150]);r.insertAdjacentHTML('beforeend',note('单次交互延迟模型，不是整个页面的 INP 测量。'));update()};
 V.pdf=r=>{let mode=0,opened=false;const s=slot(r);function draw(){const eager=mode===0,load=eager||opened;let g=rect(230,5,140,37,'var(--soft)','var(--line)')+txt(300,28,'App Entry',13,'middle','var(--ink)',true)+path('M300 42V63H150V80 M300 63H450V80',load?C.green:'var(--line)',2)+rect(65,80,170,54,'var(--bright)','var(--green)')+txt(150,102,'OrderList',14,'middle','var(--ink)',true)+txt(150,119,'React / Table',11,'middle','var(--muted)')+rect(365,80,170,54,load?'#dfc296':'var(--soft)',load?C.amber:'var(--line)')+txt(450,102,'PDFPreview',14,'middle','var(--ink)',true)+txt(450,119,eager?'static import':'dynamic import()',10,'middle','var(--muted)')+path('M450 134V160',load?C.amber:'var(--line)',2,load?'dash':'')+rect(365,160,170,52,load?'#dfc296':'var(--soft)',load?C.amber:'var(--line)')+txt(450,182,'pdfjs-dist',13,'middle','var(--ink)',true)+txt(450,199,load?'已进入加载链路':'尚未请求',11,'middle','var(--muted)')+path('M450 212V238',opened?C.amber:'var(--line)',2,opened?'dash':'')+rect(365,238,170,40,opened?'#dfc296':'var(--soft)',opened?C.amber:'var(--line)')+txt(450,263,'PDF Worker',12)+txt(150,158,'首屏核心业务',12,'middle','var(--green)',true);s.innerHTML=stats(['首屏 JS（模拟）',eager?'2.5 MB':'0.5 MB',eager?'bad':'good'],['PDF 模块',load?'已加载':'未加载',load?'':'good'])+`<div class="grid-bg">${svg(600,290,g)}</div>`+actions([['pdfopen',opened?'重置预览':'点击 PDF 预览']])+code(eager?`import PDFPreview from './PDFPreview';\n// 即使 visible 为 false，静态依赖仍可能加载\n{visible && <PDFPreview />}`:`const PDFPreview = React.lazy(\n  () => import('./PDFPreview')\n);\n{visible && (\n  <Suspense fallback={<Loading />}>\n    <PDFPreview />\n  </Suspense>\n)}`)+note(opened?'模拟用户点击：预览模块已加载，Worker 在初始化预览时请求；真实时机依配置而定。':'教学模拟依赖图与示例体积，未引入实际 PDF.js；通过 Network 和 Bundle Analyzer 验证真实项目。');$('pdfopen').onclick=()=>{opened=!opened;draw()}}switcher(r,['静态引入','按需加载'],i=>{mode=i;opened=false;draw()})};
@@ -74,6 +173,7 @@ V.budget=r=>{let lazy=false,budget=800,ran=false;const s=slot(r);function draw()
 V.release=r=>{let mode=0,ran=false;const s=slot(r);const data=[{p:2200,e:.2,n:1200,success:99.7},{p:3400,e:1.8,n:1300,success:96.3},{p:2100,e:.1,n:16,success:100}];function draw(){const d=data[mode],ok=d.n>=200&&d.p<=2640&&d.e<=.5&&d.success>=99;let decision=d.n<200?'HOLD · 样本不足，继续观察':ok?'PASS · 可以按计划扩大灰度':'STOP · 暂停 / 排查 / 视情况回滚';s.innerHTML=`<div class="release-line"><div class="release-node">基线<b>V1</b></div><span>→</span><div class="release-node">灰度<b>5%</b></div><span>→</span><div class="release-node">全量<b>${ran&&ok?'允许':'待定'}</b></div></div>`+stats(['Business Ready P75',sec(d.p),d.p<=2640?'good':'bad'],['JS 异常率',d.e+'%',d.e<=.5?'good':'bad'],['有效样本',d.n,d.n>=200?'good':'bad'],['业务成功率',d.success+'%',d.success>=99?'good':'bad'])+actions([['gate','执行灰度决策']])+(ran?badge(decision,ok):note('等待评估 · 基线 P75 为 2.2s，容许 +20%；异常率 ≤ 0.5%，成功率 ≥ 99%，最少 200 样本。'))+note('所有阈值与数据均为教学模拟。真实灰度还要控制观察窗口、分组可比性和回滚条件。');$('gate').onclick=()=>{ran=true;draw()}}switcher(r,['正常版本','性能 / 异常退化','样本不足'],i=>{mode=i;ran=false;draw()})};
 V.closing=r=>{const nodes=[['理解','URL → 像素'],['度量','LCP / INP / 业务'],['排查','真实场景与证据'],['验证','复测和收益'],['预防','预算 / 灰度 / 回滚']];let g='';nodes.forEach((n,i)=>{let x=12+i*118;g+=rect(x,28,105,65,i===4?'var(--bright)':'var(--soft)','var(--line)',7)+txt(x+52.5,53,n[0],17,'middle','var(--ink)',true)+txt(x+52.5,74,n[1],9,'middle','var(--muted)');if(i<4)g+=path(`M${x+106} 60h12`,'var(--green)',2)});g+=path('M535 98v28H65V98','var(--green)',2,'dash')+txt(300,148,'持续监控与反馈',12,'middle','var(--green)',true);r.innerHTML=`<div class="grid-bg">${svg(600,165,g)}</div><div class="tiles">${[['01','接口快 ≠ 页面快'],['02','开始得晚 ≠ 执行慢'],['03','单次优化 ≠ 持续保障'],['04','功能通过 ≠ 安全上线']].map(([a,b])=>`<div class="tile"><b>${a} / ${b}</b></div>`).join('')}</div>`+actions([['restart','重新开始课程']]);$('restart').onclick=()=>go(0)};
 let sequence = [], step = 0;
+let releaseScene;
 const expanded = new Set();
 function destination(i, n=0) {
   if (all[i].id==='lifecycle') return '#/request-lifecycle/'+(n+1);
@@ -102,6 +202,8 @@ function directory(){
 }
 function render(i,n){
   const l=all[i];
+  releaseScene?.();
+  releaseScene = undefined;
   page=i;step=n;sequence=[];epoch++;
   expanded.add(l.gi); directory();
   $('visual').replaceChildren();V[l.visual]($('visual'));

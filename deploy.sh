@@ -17,7 +17,7 @@ read -r -p '确认发布公开仓库？ [y/N] ' confirm
 [[ "$confirm" == y || "$confirm" == Y ]] || exit 0
 gh auth setup-git -h github.com
 git init -b main
-git add index.html style.css classroom.css course.js app.js README.md .nojekyll deploy.sh check.sh
+git add index.html style.css classroom.css vendor/gsap-3.15.1.min.js course.js app.js README.md .nojekyll deploy.sh check.sh
 git commit -m 'Initial interactive frontend performance course'
 gh repo create "$full" --public --source=. --remote=origin --push --description 'Interactive frontend performance and release safety course'
 printf '%s\n' '{"build_type":"legacy","source":{"branch":"main","path":"/"}}' | gh api --hostname github.com --method POST "repos/$full/pages" --input - --jq '{url: .html_url, status: .status}' || {
