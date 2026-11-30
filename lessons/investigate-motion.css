@@ -1,0 +1,93 @@
+.loading-timeline rect {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+#visual[data-lesson="tradeoff"] .chart-row .bar > div {
+  transition: none;
+}
+
+.inp-replay {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+}
+.inp-work, .inp-pair {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.inp-work { position: relative; justify-content: space-between; font-size: 13px }
+.inp-work-progress {
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 2px;
+  background: var(--amber);
+  transform-origin: left;
+}
+.inp-work span, .inp-pair small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.inp-pair { margin-top: 6px }
+.inp-pair > div { flex: 1; min-width: 0 }
+.inp-pair b { font-size: 11px }
+.inp-window {
+  position: relative;
+  overflow: hidden;
+  height: 2em;
+  background: var(--soft);
+  border-radius: 4px;
+  color: var(--ink);
+  font: 600 13px/2 var(--mono);
+}
+.inp-window > span, .inp-order-strip > span {
+  display: block;
+  padding-inline: 7px;
+  white-space: nowrap;
+}
+.inp-before-filter {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: var(--soft);
+}
+.inp-order-strip { transform: translateY(-80%) }
+.inp-scroll-track {
+  position: absolute;
+  right: 3px;
+  top: 2px;
+  bottom: 2px;
+  width: 4px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.inp-scroll-track i {
+  position: absolute;
+  top: 65%;
+  width: 100%;
+  height: 35%;
+  background: var(--green);
+  border-radius: inherit;
+}
+@media (max-width: 680px) {
+  #visual[data-lesson="inp"] { padding: 5px; gap: 4px }
+  #visual[data-lesson="inp"] .stack { gap: 2px }
+  #visual[data-lesson="inp"] .stat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 2px 5px;
+  }
+  #visual[data-lesson="inp"] .stat b { font-size: 13px }
+  #visual[data-lesson="inp"] .breakdown { height: 20px }
+  #visual[data-lesson="inp"] .bounds, #visual[data-lesson="inp"] .legend { line-height: 1.2 }
+  #visual[data-lesson="inp"] .actions { gap: 3px }
+  #visual[data-lesson="inp"] .action { flex: 1 0 auto; font-size: 10px; padding: 3px }
+  .inp-replay { padding: 5px 8px; line-height: 1.3 }
+  .inp-work { font-size: 11px }
+  .inp-pair { margin-top: 2px }
+  .inp-window { font-size: 12px }
+}

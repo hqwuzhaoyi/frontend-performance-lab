@@ -8,12 +8,12 @@ button{background:var(--card);border:1px solid var(--line);border-radius:7px}
 .modes button,.top-actions button,.reader-nav button,.playback button{padding:6px 13px;font-size:12px;font-weight:650}
 .modes button{border-color:transparent;background:transparent}.modes .selected,.modes [aria-pressed=true],.reader-nav #next{background:var(--bright);border:1px solid var(--edge);box-shadow:1px 2px var(--edge)}
 #search{color:var(--muted);text-align:left;width:clamp(130px,17vw,280px)}kbd{float:right;border:1px solid var(--line);border-radius:4px;padding:0 4px}
-.layout{grid-template-columns:clamp(200px,15.7vw,295px) minmax(0,1fr);min-height:calc(100vh - 52px)}
+.layout{grid-template-columns:clamp(232px,17vw,295px) minmax(0,1fr);min-height:calc(100vh - 52px)}
 #sidebar{background:transparent;border:0;top:52px;height:calc(100dvh - 52px);padding:16px 12px 12px}
 .directory,.folder,.row-label,.title-row,.progress-label{display:flex;align-items:center;gap:8px}
 .directory{padding:1px 10px 12px;font-weight:750}.directory small,.folder small{margin-left:auto;color:var(--muted);font:10px var(--mono)}
 .folder{width:100%;padding:9px 8px;background:transparent;border:0;text-align:left;font-size:13px;font-weight:700}
-.folder i{width:16px;height:12px;background:var(--folder);border:1px solid #82715d;border-radius:3px;position:relative}.folder i:before{content:'';position:absolute;background:inherit;width:7px;height:3px;top:-3px;left:0;border-radius:2px}
+.folder small{flex:none;white-space:nowrap}.folder i{flex:none;width:16px;height:12px;background:var(--folder);border:1px solid #82715d;border-radius:3px;position:relative}.folder i:before{content:'';position:absolute;background:inherit;width:7px;height:3px;top:-3px;left:0;border-radius:2px}
 .tree{border-left:1px solid var(--line);margin:0 3px 8px 20px;padding-left:12px}.tree a{display:block;position:relative;padding:5px 8px;color:var(--ink);border-radius:6px;font-size:12px}.tree a:before{content:'';position:absolute;left:-12px;top:50%;width:10px;border-top:1px solid var(--line)}.tree a[aria-current]{background:var(--bright);box-shadow:1px 2px var(--edge);font-weight:bold}
 .progress-label,.lesson-card,.reader,.goals,.timeline,.stage,dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 4px 10px #46301408}
 .progress-label{margin-top:auto;justify-content:center;padding:10px;font-size:11px}
@@ -91,7 +91,7 @@ main,body.present main{height:100%;min-height:0;align-items:stretch;grid-templat
 .reader{min-height:0;flex:1}.reader-body{min-height:0;overflow:auto}
 .reader footer{flex:none;padding-top:12px}
 .goals{flex:none}.timeline{margin-top:8px;padding:8px 12px}
-#material{font-size:11px;margin-left:auto;padding:2px 6px}.timeline .row-label{min-height:20px}
+#replayStep,#material{font-size:11px;padding:2px 6px}#replayStep,#replayStep[hidden]+#material{margin-left:auto}.timeline .row-label{min-height:20px}
 #extra form{align-items:center;justify-content:space-between}#extraContent{max-height:65dvh;overflow:auto;margin-top:12px}
 #visual[data-lesson=order]{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.3fr);align-items:center}
 #visual[data-lesson=order]>.stats{grid-column:1/-1;grid-row:1}
@@ -118,8 +118,6 @@ main,body.present main{height:100%;min-height:0;align-items:stretch;grid-templat
 @media(max-height:600px) and (min-width:681px){.top{height:40px}.reader,.goals,.lesson-card{padding:7px}.lesson-head{padding:0 4px 4px}.timeline{padding:4px}.reader footer small{display:none}}
 @media(prefers-reduced-motion:no-preference){
  #visual g.layout-shift,.pipeline li.current{animation-duration:.5s}
- #visual svg[data-phase="1"] rect:last-of-type,#visual svg[data-phase="2"] rect:not(:first-of-type){transform-box:fill-box;transform-origin:left;animation:cpu-work .8s ease-out both}
- @keyframes cpu-work{from{transform:scaleX(0)}}
 }
 
 /* Use the chart's width before shrinking its labels. */

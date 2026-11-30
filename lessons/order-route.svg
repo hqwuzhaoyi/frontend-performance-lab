@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="236" viewBox="0 0 840 236" role="img" aria-labelledby="name">
+  <title id="name">OD001 南京至上海运输路线示意图</title>
+  <defs>
+    <pattern id="blocks" width="48" height="38" patternUnits="userSpaceOnUse" patternTransform="rotate(-17)">
+      <path fill="#e3e6cf" d="M1 1h24v13H1zm29 0h17v13H30zM1 19h12v17H1zm17 0h29v17H18z"/>
+    </pattern>
+    <pattern id="grove" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="3" cy="4" r="1" fill="#a9bfa5"/></pattern>
+  </defs>
+  <path fill="#f2f0dc" d="M0 0h840v236H0z"/>
+  <path fill="url(#blocks)" d="M0 0h840v236H0z"/>
+  <g fill="#cdddc1" stroke="#c2d2b6"><path d="m0 102 115-42 40 29-29 40 18 22-53 63L0 236zM262 0l78 38-23 31-45 10-52-31zM423 194l35-36 72 20 27 58H395zM706 0h134v81l-70 12-86-62z"/></g>
+  <path fill="url(#grove)" d="m0 102 115-42 40 29-29 40 18 22-53 63L0 236zM423 194l35-36 72 20 27 58H395z"/>
+  <g fill="none" stroke="#fbf9e8" stroke-width="7"><path d="m-20 180 160-62 89 18 123-47 141 26 113-25 110 26 135-13M36-10l103 98 101 158M234-8l94 110 44 143M488-8l22 76 119 182M684-8l-10 72 161 171"/><path stroke-width="4" d="m0 66 210-18 154 17 104-24 142 9 234-20M0 219l198-36 180 18 138-8 162 17 175-38"/></g>
+  <path d="M-15 16C45 5 85 64 130 47S187 0 235 21s57 56 103 52 58-40 111-37 58 35 107 42 92-10 127-2 71 48 173 24" fill="none" stroke="#bacfc3" stroke-width="26"/>
+  <path d="M-15 16C45 5 85 64 130 47S187 0 235 21s57 56 103 52 58-40 111-37 58 35 107 42 92-10 127-2 71 48 173 24" fill="none" stroke="#a2c9cd" stroke-width="20"/>
+  <path id="route" d="m102 108 73-5 60 28 75-9 53 26 105-10 62 28 99-10 72 22 42-11" fill="none" stroke="#faf8ec" stroke-linecap="round" stroke-linejoin="round" stroke-width="11"/>
+  <path d="m102 108 73-5 60 28 75-9 53 26 105-10 62 28 99-10 72 22 42-11" fill="none" stroke="#316954" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+  <g stroke="#316954" stroke-width="4" fill="#fcfaed"><circle cx="102" cy="108" r="8"/><circle cx="468" cy="138" r="5"/><circle cx="743" cy="167" r="8"/></g>
+  <g fill="#253e32" font-family="sans-serif" font-weight="700" font-size="20" paint-order="stroke" stroke="#f8f6e5" stroke-width="4"><text x="77" y="90">南京</text><text x="443" y="121" font-size="15">苏州</text><text x="718" y="148">上海</text></g>
+</svg>

@@ -133,6 +133,7 @@ const LabGraphics = (() => {
       resetId,
       description,
       endpoints,
+      onChange,
     },
   ) {
     const { fmt, stats, legend, sliders, actions, note, slot } = LabUI;
@@ -166,6 +167,7 @@ const LabGraphics = (() => {
           share > 0.13 ? fmt(values[i]) : '';
         segment.title = names[i] + ' · ' + fmt(values[i]);
       });
+      onChange?.(values);
     }
     const set = sliders(
       root,

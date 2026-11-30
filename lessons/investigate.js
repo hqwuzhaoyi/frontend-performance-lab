@@ -81,6 +81,13 @@ const investigateLessons = (() => {
           },
         });
         player.segment(index ? 1000 : 0, index ? 1300 : duration);
+        if (index === 1) {
+          const wait = area.querySelector('.wf-wait');
+          context.animate(wait, [{ width: '0%' }, { width: wait.style.width }]);
+        } else if (parallel) {
+          const orders = area.querySelectorAll('.wf-span')[tasks.length - 1];
+          context.animate(orders, [{ left: '75%' }, { left: orders.style.left }]);
+        }
       },
     );
   }
@@ -180,11 +187,11 @@ const investigateLessons = (() => {
         ],
         [
           '长任务',
-          '连续的同步工作占住线程。点击同步实验，观察进度条何时能够刷新。',
+          '连续的同步工作占住线程。沿着长条看，直到任务结束才有机会处理新的输入。',
         ],
         [
           '切片让出',
-          '将相同工作分为短任务，中间允许浏览器绘制。点击短任务实验核对实际响应。',
+          '同样的计算拆成短任务。留白处是调度机会，浏览器可以处理输入或更新画面。',
         ],
       ],
       (i) => {
@@ -194,13 +201,13 @@ const investigateLessons = (() => {
         progress.value = 0;
         $('tasklog').textContent = '准备就绪 · 只在点击时执行';
         const diagram = r.querySelector('svg');
-        diagram.dataset.phase = i;
+        diagram.classList.add('loading-timeline');
         const taskRow =
           i === 2
-            ? Array.from({ length: 12 }, (_, j) =>
-                rect(137 + j * 38, 75, 32, 28, j < 5 ? C.amber : C.purple),
+            ? Array.from({ length: 20 }, (_, j) =>
+                rect(137 + j * 22.5, 75, 18, 28, C.amber),
               ).join('')
-            : rect(137, 75, 450, 28, C.amber);
+            : rect(137, 75, 360, 28, C.amber);
         if (i > 0)
           diagram.innerHTML =
             txt(5, 14, 'Network', 12, 'start') +
@@ -211,10 +218,18 @@ const investigateLessons = (() => {
             txt(
               360,
               125,
-              i === 2 ? '短任务之间允许输入和绘制' : '600 ms 连续工作',
+              i === 2 ? '20 × 30 ms · 间隙处可处理输入和绘制' : '600 ms 连续工作',
               12,
             );
         else diagram.innerHTML = originalDiagram;
+        let delay = 0;
+        diagram.querySelectorAll('rect').forEach((block, index) => {
+          const duration = index === 0 ? 360 : 2 * Number(block.getAttribute('width'));
+          context.animate(block, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
+            duration, delay, easing: 'linear', fill: 'backwards',
+          });
+          delay += duration + (i === 2 ? 30 : 0);
+        });
       },
     );
     $('block').onclick = () => run(false);
@@ -226,6 +241,57 @@ const investigateLessons = (() => {
     };
   }
   function inp(root, context) {
+    const replay = document.createElement('section');
+    replay.className = 'inp-replay';
+    replay.setAttribute('aria-label', '同一段索引整理对点击与滚动补行的影响');
+    root.append(replay);
+    // Simulate two alternative inputs arriving with the same amount of CPU work left.
+    // The scroll position can advance on the compositor before JS supplies fresh rows.
+    const orders = ['OD001　南京 → 上海', 'OD002　杭州 → 苏州', 'OD003　上海 → 合肥',
+      'OD004　南京 → 北京', 'OD005　武汉 → 长沙'];
+    const gestureMs = 600, frameMs = 1000 / 60, slowMotion = 2.5;
+    function showInputs([waiting, handling, painting]) {
+      const total = waiting + handling + painting;
+      const nextFrame = ms => Math.ceil(ms / frameMs - 1e-8) * frameMs;
+      const scrollCaption = waiting
+        ? '滑块先动，约 ' + fmt(nextFrame(waiting)) + ' 后可补行'
+        : '主线程空闲，下一帧可补行';
+      replay.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+      replay.innerHTML =
+        '<div class="inp-work"><b>同一段订单索引整理</b><span>输入抵达时还剩 ' + fmt(waiting) + '</span>' +
+        '<i class="inp-work-progress" aria-hidden="true"></i></div>' +
+        '<div class="inp-pair"><div><b>点击筛选</b><div class="inp-window"><span>已筛选 · 运输中</span>' +
+        '<span class="inp-before-filter" aria-hidden="true">全部订单</span></div><small>' + fmt(total) + ' 后画出结果</small></div>' +
+        '<div><b>滚动订单 · 60 Hz</b><div class="inp-window"><div class="inp-order-strip">' +
+        orders.map(order => '<span>' + order + '</span>').join('') +
+        '</div><div class="inp-scroll-track"><i></i></div></div><small>' + scrollCaption + '</small></div></div>';
+      if (waiting) {
+        context.animate(replay.querySelector('.inp-work-progress'),
+          [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+          { duration: waiting * slowMotion, easing: 'linear' });
+      }
+      if (total) {
+        context.animate(replay.querySelector('.inp-before-filter'),
+          [{ opacity: 1, easing: 'steps(1, end)' }, { opacity: 0 }],
+          { duration: total * slowMotion, easing: 'linear' });
+      }
+      context.animate(replay.querySelector('.inp-scroll-track i'),
+        [{ top: '0%' }, { top: '65%' }], { duration: gestureMs * slowMotion, easing: 'linear' });
+
+      // Commit at the first available frame, coalescing rows skipped while busy.
+      const end = nextFrame(Math.max(gestureMs, waiting));
+      const positions = new Map([[0, 0]]);
+      for (let row = 1; row < orders.length; row++) {
+        const due = gestureMs * row / (orders.length - 1);
+        positions.set(nextFrame(Math.max(waiting, due)), row);
+      }
+      const frames = [...positions].map(([ms, row]) => ({
+        offset: ms / end, transform: 'translateY(-' + row / orders.length * 100 + '%)',
+        easing: 'steps(1, end)',
+      }));
+      context.animate(replay.querySelector('.inp-order-strip'), frames,
+        { duration: end * slowMotion, easing: 'linear' });
+    }
     const set = timingBreakdown(root, {
       metric: '单次交互延迟',
       bottleneck: '最耗时阶段',
@@ -243,12 +309,13 @@ const investigateLessons = (() => {
         { id: 'inp-render', label: '减少呈现延迟', index: 2, value: 50 },
       ],
       resetId: 'inp-reset',
+      onChange: showInputs,
       description: '单次交互延迟模型，不是整个页面的 INP 测量。',
     });
     context.steps(
       [
-        ['输入排队', '示例点击共等待 950 ms，其中 550 ms 发生在回调开始前。'],
-        ['让出线程', '先降低排队时间，观察事件处理和呈现阶段的占比。'],
+        ['输入排队', '索引整理让筛选点击排队 550 ms。换成滚动，滑块已经移动，虚拟列表仍显示旧行 OD001，线程空出来才追上。'],
+        ['让出线程', '排队缩短到 50 ms。滚动条可以独立移动，主线程空出来后补画新行。连续滚动不计入 INP。'],
         [
           '减少回调工作',
           '把处理时间从 250 ms 减到 50 ms，下一帧仍需等待渲染。',
@@ -271,17 +338,19 @@ const investigateLessons = (() => {
     let mode = 0,
       opened = false;
     const s = slot(r);
+    function dependency(route, color, level, active = true) {
+      return path(route, 'var(--line)', 2) + (active
+        ? `<path d="${route}" data-depth="${level}" pathLength="1" stroke-dasharray="1" stroke="${color}" stroke-width="3" fill="none"/>`
+        : '');
+    }
     function draw() {
       const eager = mode === 0,
         load = eager || opened;
       let g =
         rect(230, 5, 140, 37, 'var(--soft)', 'var(--line)') +
         txt(300, 28, 'App Entry', 13, 'middle', 'var(--ink)', true) +
-        path(
-          'M300 42V63H150V80 M300 63H450V80',
-          load ? C.green : 'var(--line)',
-          2,
-        ) +
+        dependency('M300 42V63H150V80', C.green, 0) +
+        dependency('M300 42V63H450V80', C.amber, 0, load) +
         rect(65, 80, 170, 54, 'var(--bright)', 'var(--green)') +
         txt(150, 102, 'OrderList', 14, 'middle', 'var(--ink)', true) +
         txt(150, 119, 'React / Table', 11, 'middle', 'var(--muted)') +
@@ -302,12 +371,7 @@ const investigateLessons = (() => {
           'middle',
           'var(--muted)',
         ) +
-        path(
-          'M450 134V160',
-          load ? C.amber : 'var(--line)',
-          2,
-          load ? 'dash' : '',
-        ) +
+        dependency('M450 134V160', C.amber, 1, load) +
         rect(
           365,
           160,
@@ -325,12 +389,7 @@ const investigateLessons = (() => {
           'middle',
           'var(--muted)',
         ) +
-        path(
-          'M450 212V238',
-          opened ? C.amber : 'var(--line)',
-          2,
-          opened ? 'dash' : '',
-        ) +
+        dependency('M450 212V238', C.amber, 2, opened) +
         rect(
           365,
           238,
@@ -362,6 +421,11 @@ const investigateLessons = (() => {
             ? '模拟用户点击：预览模块已加载，Worker 在初始化预览时请求；真实时机依配置而定。'
             : '教学模拟依赖图与示例体积，未引入实际 PDF.js；通过 Network 和 Bundle Analyzer 验证真实项目。',
         );
+      s.querySelectorAll('[data-depth]').forEach(edge => {
+        context.animate(edge, [{ strokeDashoffset: '1' }, { strokeDashoffset: '0' }], {
+          duration: 600, delay: Number(edge.dataset.depth) * 600, easing: 'linear', fill: 'backwards',
+        });
+      });
       $('pdfopen').onclick = () => {
         opened = !opened;
         draw();
@@ -391,19 +455,26 @@ const investigateLessons = (() => {
         ['空闲时预加载', '假设点击前已完成预加载，首次预览缩短至 350 ms。'],
       ],
       (i) => {
-        let a = [
+        const values = [
           [3200, 200],
           [1500, 1700],
           [1500, 350],
-        ][i];
+        ];
+        const times = values[i];
+        const fills = [...r.querySelectorAll('.chart-row .bar > div')];
+        const previous = values[i - 1] || [0, 0];
         s.innerHTML = stats(
-          ['业务就绪', sec(a[0]), i ? 'good' : 'bad'],
-          ['首次预览', fmt(a[1]), i === 1 ? 'bad' : 'good'],
+          ['业务就绪', sec(times[0]), i ? 'good' : 'bad'],
+          ['首次预览', fmt(times[1]), i === 1 ? 'bad' : 'good'],
         );
         bars([
-          [a[0], C.green],
-          [a[1], C.amber],
+          [times[0], C.green],
+          [times[1], C.amber],
         ]);
+        fills.forEach((fill, j) => {
+          const startWidth = previous[j] / 3500 * 100 + '%';
+          context.animate(fill, [{ width: startWidth }, { width: fill.style.width }], { duration: 900 });
+        });
         details.innerHTML =
           note(
             i === 0

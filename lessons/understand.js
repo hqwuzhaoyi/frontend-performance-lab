@@ -3,6 +3,23 @@ const understandLessons = (() => {
   const { stat, stats, actions, note, slot, pipeline } = LabUI;
   const { C, svg, txt, rect, browser, browserPreview } = LabGraphics;
   const { requestTimeline, playbackButtons, packetPlayer } = LabPlayback;
+
+  function typeAddress(context, text) {
+    context.animate(text, [
+      { clipPath: 'inset(0 97% 0 0) fill-box' },
+      { clipPath: 'inset(0 0% 0 0) fill-box' },
+    ], { duration: 850, easing: 'steps(24, end)' });
+  }
+
+  function animateOrderRows(root, context) {
+    root.querySelectorAll('.mini-table tbody tr').forEach((row, index) => {
+      context.animate(row, [
+        { opacity: 0.18, transform: 'translateY(5px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ], { duration: 340, delay: index * 55, fill: 'backwards' });
+    });
+  }
+
   function opening(r, context) {
     context.steps(
       [
@@ -11,7 +28,7 @@ const understandLessons = (() => {
         ['看到骨架', '表格已有轮廓，订单请求仍在进行。'],
         [
           '订单可用',
-          '订单行出现，可以开始查询和预览。接下来沿网络链路拆解这次等待。',
+          '订单行出现，可以开始查询和预览。回到 HTML 刚抵达的时刻，看看浏览器如何画出这个页面。',
         ],
       ],
       (i) => {
@@ -27,11 +44,29 @@ const understandLessons = (() => {
             i,
           );
         if (!i) {
+          const address = r.querySelector('.address');
+          const url = document.createElement('span');
+          url.style.display = 'inline-block';
+          url.textContent = address.textContent;
+          address.replaceChildren(url);
+          typeAddress(context, url);
           r.insertAdjacentHTML(
             'beforeend',
             actions([['enter', '按下 Enter · 开始追踪 →']]),
           );
           r.querySelector('#enter').onclick = () => context.jump(1);
+        } else if (i === 1) {
+          context.animate(r.querySelector('.center strong'), [
+            { opacity: 0.2 }, { opacity: 1 },
+          ]);
+        } else if (i === 2) {
+          r.querySelectorAll('.skeleton').forEach((row, index) => {
+            context.animate(row, [
+              { clipPath: 'inset(0 95% 0 0)' }, { clipPath: 'inset(0)' },
+            ], { duration: 370, delay: index * 45, fill: 'backwards' });
+          });
+        } else {
+          animateOrderRows(r, context);
         }
       },
     );
@@ -151,8 +186,9 @@ const understandLessons = (() => {
         : '';
       root.innerHTML = `<div class="journey-stats">${['DNS 查询', '连接', '请求 + 服务器', '下载', '文档总计'].map((name, j) => stat(name, j === 4 ? times.reduce((a, b) => a + b, 0) + ' ms' : times[j] ? times[j] + ' ms' : '—')).join('')}</div>
       ${playbackButtons('playback')}
-      ${svg(720, 370, line + laptop() + keyboard + capsule(94, 95, 222, 'https://orders.example.com') + capsule(198, 310, 62, '用户') + node + (i ? capsule(441, 48, 139, phase[5]) : ''), 'scene')}
+      ${svg(720, 370, line + laptop() + keyboard + '<g data-address>' + capsule(94, 95, 222, 'https://orders.example.com') + '</g>' + capsule(198, 310, 62, '用户') + node + (i ? capsule(441, 48, 139, phase[5]) : ''), 'scene')}
       <div class="scene-legend">🟠 请求　🟢 响应　🟡 握手　·　模拟耗时</div>`;
+      if (!i) typeAddress(context, root.querySelector('[data-address] text'));
       stop = packetPlayer(root, context.signal, {
         direction: i === 4 ? 'reverse' : i === 3 ? 'normal' : 'alternate',
         color: i === 2 ? '#dbaf4a' : i === 4 ? '#78aa80' : '#da9050',
@@ -167,15 +203,38 @@ const understandLessons = (() => {
       ['Data Fetching', '加载权限、字典、订单数据。'],
       ['Render / Paint', '完成关键组件更新后，页面进入可操作状态。'],
     ];
-    let s = slot(r);
+    // Start offsets and durations pace the illustration; the strip has no time axis.
+    const work = [
+      [['<head>', 0, 220], ['<link>', 220, 220], ['<script>', 440, 220]],
+      [['CSS', 0, 360], ['JS', 0, 700], ['图片', 0, 540]],
+      [['执行入口', 0, 250], ['初始化路由', 250, 250], ['挂载应用', 500, 250]],
+      [['权限', 0, 300], ['字典', 0, 440], ['订单', 440, 320]],
+      [['样式', 0, 180], ['布局', 180, 220], ['绘制', 400, 280]],
+    ];
+    const s = slot(r);
     context.steps(p, (i) => {
+      const tasks = work[i];
+      const strip = tasks.map(([label], j) => {
+        const x = 8 + j * 180;
+        return txt(x, 15, label, 12, 'start') +
+          rect(x, 23, 158, 7, 'var(--line)') +
+          `<rect data-work x="${x}" y="23" width="158" height="7" rx="3" fill="${C.green}"/>`;
+      }).join('');
       s.innerHTML =
         pipeline(
           p.map(([name]) => [name, '']),
           i,
         ) +
         browser(i) +
-        `<strong>${p[i][0]}</strong>${note(p[i][1] + ' 实际加载、解析和绘制会交叉发生。')}`;
+        svg(540, 34, strip) +
+        note(p[i][1] + ' 实际加载、解析和绘制会交叉发生。');
+      s.querySelectorAll('[data-work]').forEach((bar, j) => {
+        const [, delay, duration] = tasks[j];
+        context.animate(bar, [
+          { clipPath: 'inset(0 97% 0 0) fill-box' },
+          { clipPath: 'inset(0 0% 0 0) fill-box' },
+        ], { duration, delay, easing: 'linear', fill: 'backwards' });
+      });
     });
   }
   const orderTasks = [
@@ -191,6 +250,7 @@ const understandLessons = (() => {
 
   function order(root, context) {
     const showStage = browserPreview(root, 0);
+    let previewStage = 0;
     root.insertAdjacentHTML(
       'beforeend',
       stats(['订单 API', '300 ms', 'good'], ['业务就绪', '2.85 s', 'bad']),
@@ -200,7 +260,12 @@ const understandLessons = (() => {
       tasks: orderTasks,
       duration: 3000,
       describe(time) {
-        showStage(time < 220 ? 0 : time < 1150 ? 1 : time < 2850 ? 2 : 4);
+        const stage = time < 220 ? 0 : time < 1150 ? 1 : time < 2850 ? 2 : 4;
+        if (stage !== previewStage) {
+          showStage(stage);
+          previewStage = stage;
+          if (stage === 4) animateOrderRows(root, context);
+        }
         const active = orderTasks
           .filter(([, start, end]) => time >= start && time < end)
           .map(([label]) => label);

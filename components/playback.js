@@ -1,6 +1,32 @@
 'use strict';
 const LabPlayback = (() => {
   const { fmt, sec, esc } = LabUI;
+  // The lesson draws the finished state first. Only its transient motion is owned here.
+  function stepMotion() {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const active = new Set();
+    function clear() {
+      for (const animation of active) animation.cancel();
+      active.clear();
+    }
+    reduced.addEventListener('change', () => {
+      if (reduced.matches) clear();
+    });
+    function animate(element, keyframes, options = {}) {
+      if (!element?.isConnected || reduced.matches) return null;
+      const animation = element.animate(keyframes, {
+        duration: 600, easing: 'ease-out', fill: 'backwards', ...options,
+      });
+      active.add(animation);
+      const forget = () => active.delete(animation);
+      animation.addEventListener('cancel', forget, { once: true });
+      if (options.fill !== 'forwards' && options.fill !== 'both')
+        animation.addEventListener('finish', forget, { once: true });
+      return animation;
+    }
+    return { animate, clear };
+  }
+
   // One simulated second takes three seconds on screen so the request handoffs are visible.
   function simulationPlayer(controls, duration, draw) {
     const slider = controls.querySelector('input'),
@@ -10,6 +36,7 @@ const LabPlayback = (() => {
     let start = 0,
       end = duration,
       tween;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     slider.max = duration;
     function paint() {
       const time = Math.round(clock.ms);
@@ -38,7 +65,7 @@ const LabPlayback = (() => {
       start = from;
       end = to;
       clock.ms = from;
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (reduced.matches) {
         clock.ms = end;
         paint();
         pause.textContent = '↻ 再播放';
@@ -62,7 +89,15 @@ const LabPlayback = (() => {
       paint();
       pause.textContent = clock.ms === end ? '↻ 再播放' : '▷ 播放';
     };
-    return { segment, stop: () => tween?.kill() };
+    function respectPreference() {
+      if (reduced.matches) segment(start, end);
+    }
+    reduced.addEventListener('change', respectPreference);
+    function stop() {
+      tween?.kill();
+      reduced.removeEventListener('change', respectPreference);
+    }
+    return { segment, stop };
   }
 
   // Request rows share a single simulated clock, including optional wait intervals.
@@ -133,7 +168,12 @@ const LabPlayback = (() => {
       pause.textContent = value ? '▷ 播放' : 'Ⅱ 暂停';
       pause.setAttribute('aria-pressed', String(value));
     }
-    setPaused(matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    function respectPreference() {
+      if (reduced.matches) setPaused(true);
+    }
+    setPaused(reduced.matches);
+    reduced.addEventListener('change', respectPreference);
     pause.onclick = () => setPaused(animation.playState === 'running');
     replay.onclick = () => {
       animation.currentTime = 0;
@@ -141,10 +181,11 @@ const LabPlayback = (() => {
     };
     function stop() {
       animation.cancel();
+      reduced.removeEventListener('change', respectPreference);
       signal.removeEventListener('abort', stop);
     }
     signal.addEventListener('abort', stop, { once: true });
     return stop;
   }
-  return { requestTimeline, playbackButtons, packetPlayer };
+  return { stepMotion, requestTimeline, playbackButtons, packetPlayer };
 })();

@@ -12,7 +12,7 @@ const Classroom = (() => {
               return `<a href="${hrefFor(lesson)}" ${lesson.id === active.id ? 'aria-current="page"' : ''}>♧　${esc(lesson.title)}</a>`;
             })
             .join('');
-          return `<section><button class="folder" aria-expanded="${open}" data-group="${gi}"><span>${open ? '⌄' : '›'}</span><i style="--folder:${['#d9b878', '#96bc83', '#ad92d3', '#e39871'][gi]}"></i>0${gi + 1}. ${g.cn}<small>${g.lessons.length} 课</small></button><div class="tree" ${open ? '' : 'hidden'}>${links}</div></section>`;
+          return `<section><button class="folder" aria-expanded="${open}" data-group="${gi}"><span>${open ? '⌄' : '›'}</span><i style="--folder:${['#d9b878', '#96bc83', '#ad92d3', '#e39871'][gi] || '#bbb5a8'}"></i>${esc(g.label)}<small>${g.lessons.length} 课</small></button><div class="tree" ${open ? '' : 'hidden'}>${links}</div></section>`;
         })
         .join('');
       root.querySelectorAll('button').forEach(

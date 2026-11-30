@@ -15,8 +15,11 @@ for (const [, file] of html.matchAll(/<script src="\.\/([^"?]+)(?:\?[^"]*)?"/g))
 const count = vm.runInContext(`
   const components = { ...understandLessons, ...measureLessons, ...investigateLessons, ...guaranteeLessons };
   const lessons = window.COURSE.flatMap(group => group.lessons);
+  const routes = new Set();
   for (const lesson of lessons) {
     if (typeof components[lesson.visual] !== 'function') throw Error('Missing lesson component: ' + lesson.visual);
+    if (!lesson.route || routes.has(lesson.route)) throw Error('Missing or duplicate lesson route: ' + lesson.id);
+    routes.add(lesson.route);
   }
   lessons.length;
 `, context);
@@ -24,5 +27,6 @@ for (const [, file] of html.matchAll(/<link rel="stylesheet" href="\.\/([^"?]+)(
   fs.accessSync(file);
 }
 fs.accessSync('.nojekyll');
+fs.accessSync('lessons/order-route.svg');
 console.log(`Course assets and ${count} lesson components: OK`);
 JS

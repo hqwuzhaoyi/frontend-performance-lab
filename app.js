@@ -11,20 +11,18 @@ const scenes = {
   ...investigateLessons,
   ...guaranteeLessons,
 };
-const lastSteps = new Map();
+const motion = LabPlayback.stepMotion();
 let page = 0;
 let sequence = [],
   step = 0;
 let activeScene, drawStep, reading;
-const directory = Classroom.courseDirectory($('chapters'), groups, (lesson) =>
-  destination(all.findIndex((l) => l.id === lesson.id)),
-);
-function destination(i, n = 0) {
-  if (all[i].id === 'lifecycle') return '#/request-lifecycle/' + (n + 1);
-  return `#/${all[i].group.id}/${all[i].li + 1}` + (n ? '/' + (n + 1) : '');
+const directory = Classroom.courseDirectory($('chapters'), groups, destination);
+function destination(lesson, n = 0) {
+  if (lesson.id === 'lifecycle') return '#/request-lifecycle/' + (n + 1);
+  return '#/' + lesson.route + (n ? '/' + (n + 1) : '');
 }
 function go(i, n = 0) {
-  if (i >= 0 && i < all.length) location.hash = destination(i, n);
+  if (i >= 0 && i < all.length) location.hash = destination(all[i], n);
 }
 function advance(delta) {
   const target = step + delta;
@@ -32,10 +30,13 @@ function advance(delta) {
     go(page, target);
   else if (delta > 0) go(page + 1);
   else if (page > 0) {
-    go(page - 1, lastSteps.get(page - 1) ?? 0);
+    // Mount the preceding lesson to discover its last step, even on a cold deep link.
+    render(page - 1, Infinity);
+    history.pushState(null, '', destination(all[page], step));
   }
 }
 function render(i, n) {
+  motion.clear();
   const l = all[i];
   const root = $('visual');
   if (!activeScene || page !== i) {
@@ -48,6 +49,7 @@ function render(i, n) {
     sequence = [];
     scenes[l.visual](root, {
       signal: activeScene.signal,
+      animate: motion.animate,
       jump: (n) => go(i, n),
       restart: () => go(0),
       steps(items, draw) {
@@ -61,17 +63,17 @@ function render(i, n) {
   }
   step = Math.max(0, Math.min(n, sequence.length - 1));
   reading = { take: l.take, goals: [l.take], changes: [] };
-  lastSteps.set(i, sequence.length - 1);
   drawStep(step);
+  const sceneReplay = root.querySelector('#replay');
+  $('replayStep').hidden = Boolean(sceneReplay && !sceneReplay.disabled);
   const items = sequence.map((item) => item[0]);
   const current = step;
   const unit = '步';
   $('crumb').textContent =
-    `0${l.gi + 1}. ${l.group.cn}　/　第 ${l.li + 1} 课，共 ${l.group.lessons.length} 课`;
+    `${l.group.label}　/　第 ${l.li + 1} 课，共 ${l.group.lessons.length} 课`;
   $('heading').textContent = l.title;
   $('subtitle').textContent = l.sub;
-  $('meta').innerHTML =
-    `<span>◷　${esc(l.notes.match(/^[\D]*?(\d+)\s*min/)?.[1] || '3')} 分钟</span><span>▤　${sequence.length ? items.length + ' 步' : l.group.name}</span>`;
+  $('meta').innerHTML = `<span>▤　${items.length} 步</span>`;
   $('timelineTitle').textContent = '本课内容';
   $('count').textContent = $('position').textContent =
     `第 ${current + 1} / ${items.length} ${unit}`;
@@ -84,12 +86,16 @@ function render(i, n) {
   );
   $('prev').disabled = i === 0 && step === 0;
   $('next').disabled = i === all.length - 1 && step >= sequence.length - 1;
-  $('next').textContent =
-    step + 1 < sequence.length
-      ? '下一步：' + items[step + 1] + '　→'
-      : i < all.length - 1
-        ? '下一课　→'
-        : '课程结束';
+  const nextLesson = all[i + 1];
+  let nextLabel = '课程结束';
+  if (nextLesson) {
+    nextLabel = !l.group.optional && nextLesson.group.optional
+      ? '主线结束 · 进入选讲　→'
+      : '下一课　→';
+  }
+  $('next').textContent = step + 1 < sequence.length
+    ? '下一步：' + items[step + 1] + '　→'
+    : nextLabel;
   $('progressLabel').textContent =
     `课程位置　　　　　　　 ${i + 1} / ${all.length}`;
   $('sidebar').classList.remove('open');
@@ -100,30 +106,25 @@ function render(i, n) {
 }
 function fromHash() {
   const [, group, number, part] = location.hash.split('/');
-  if (group === 'request-lifecycle')
-    render(
-      all.findIndex((l) => l.id === 'lifecycle'),
-      Math.max(0, parseInt(number, 10) - 1 || 0),
-    );
-  else
-    render(
-      Math.max(
-        0,
-        all.findIndex(
-          (l) => l.group.id === group && l.li === Number(number) - 1,
-        ),
-      ),
-      Math.max(0, parseInt(part, 10) - 1 || 0),
-    );
+  const alias = group === 'request-lifecycle';
+  const i = alias
+    ? all.findIndex((lesson) => lesson.id === 'lifecycle')
+    : all.findIndex((lesson) => lesson.route === group + '/' + Number(number));
+  if (i < 0) {
+    if (location.hash) history.replaceState(null, '', destination(all[0]));
+    render(0, 0);
+    return;
+  }
+  render(i, Math.max(0, parseInt(alias ? number : part, 10) - 1 || 0));
 }
 function search() {
   const term = $('query').value.trim().toLowerCase();
   $('results').innerHTML =
     all
-      .flatMap((l, i) =>
-        (l.title + l.detail + l.group.name).toLowerCase().includes(term)
+      .flatMap((l) =>
+        (l.title + l.detail + l.group.label + l.route).toLowerCase().includes(term)
           ? [
-              `<a href="${destination(i)}"><small>${l.group.cn}</small>${esc(l.title)}</a>`,
+              `<a href="${destination(l)}"><small>${esc(l.group.label)}</small>${esc(l.title)}</a>`,
             ]
           : [],
       )
@@ -140,6 +141,7 @@ $('results').onclick = (e) => {
   if (e.target.closest('a')) $('finder').close();
 };
 $('learn').onclick = () => go(0);
+$('replayStep').onclick = () => render(page, step);
 $('prev').onclick = () => advance(-1);
 $('next').onclick = () => advance(1);
 $('menu').onclick = () =>
@@ -179,7 +181,10 @@ window.addEventListener('keydown', (e) => {
   else if (e.key.toLowerCase() === 'f') $('present').click();
   else if (e.key === 'Escape' && document.body.classList.contains('present'))
     $('present').click();
-  else if (e.key.toLowerCase() === 'r') $('replay')?.click();
+  else if (e.key.toLowerCase() === 'r') {
+    const sceneReplay = $('visual').querySelector('#replay:not(:disabled)');
+    (sceneReplay || $('replayStep')).click();
+  }
   else if (e.code === 'Space' && $('pause') && !e.target.closest('button,a')) {
     e.preventDefault();
     $('pause').click();
