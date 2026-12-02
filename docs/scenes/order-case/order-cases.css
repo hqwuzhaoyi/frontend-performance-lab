@@ -1,0 +1,45 @@
+.order-case {
+  --oc-accent: var(--green);
+  --oc-tint: color-mix(in srgb,var(--bright) 40%,var(--card));
+  --oc-wait: color-mix(in srgb,#c89045 14%,var(--card));
+  display: grid; gap: 12px; min-width: 0; font: 14px/1.5 var(--mono);
+}
+.course-player.dark .order-case { --oc-accent: #bcda9f }
+.order-case * { min-width: 0 }
+.order-case h3,.order-case p,.order-case dl,.order-case pre { margin: 0 }
+.oc-top,.oc-screen header,.oc-toolbar,.oc-stage-time { display: flex; align-items: baseline; justify-content: space-between; gap: 8px }
+.oc-top { border-bottom: 1px solid var(--line); padding-bottom: 7px; flex-wrap: wrap }
+.oc-top b { font-size: clamp(14px,1.3vw,20px) }.oc-top output,.oc-stage-time { font-variant-numeric: tabular-nums }
+.oc-columns { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; align-items: stretch }
+.oc-box,.oc-screen,.oc-compare { padding: 12px 14px; border: 1px solid var(--line); background: var(--card); border-radius: 9px }
+.oc-box h3,.oc-screen header strong,.oc-compare h3 { font-size: 14px; margin: 0 0 6px }
+.order-case small,.oc-screen header code { font-size: 12px; color: var(--muted) }
+.oc-screen header { border-bottom: 1px solid var(--line) }
+.oc-toolbar { padding-block: 7px; font-size: 12px }
+.oc-toolbar button { padding: 3px 7px; background: var(--oc-tint); color: var(--oc-accent); font-weight: 650 }
+.oc-toolbar button:disabled { background: var(--soft); color: var(--muted); opacity: .65 }
+.oc-loading { min-height: 60px; display: grid; align-content: center; justify-items: center; gap: 2px; background: var(--soft); border-radius: 4px }
+.oc-table { border-collapse: collapse; width: 100%; font-size: 12px }
+.oc-table :is(td,th) { text-align: left; padding: 3px 1px; border-top: 1px solid var(--line) }
+.oc-table th { color: var(--muted); font-weight: normal }
+.oc-query-result,.oc-ok { color: var(--oc-accent); font-weight: 700 }
+.oc-query-result { font-size: 12px; padding-top: 4px }
+.oc-callout { padding: 7px 10px; border-left: 3px solid var(--oc-accent); background: var(--oc-tint); font-weight: 650 }
+.oc-optional { font-size: 12px; color: var(--muted) }
+.oc-optional summary { cursor: pointer; width: fit-content }
+.oc-optional[open] summary { margin-bottom: 6px }
+.oc-optional button { padding: 3px 7px }
+@media(max-width:680px) {
+  .order-case { gap: 5px; font-size: 12px }.oc-top { padding-bottom: 4px }
+  .oc-columns { gap: 5px }.oc-screen,.oc-box,.oc-compare { padding: 5px 6px }
+  .oc-box h3,.oc-screen header strong,.oc-compare h3,.oc-top b { font-size: 12px }
+  .order-case small,.oc-toolbar,.oc-table,.oc-optional { font-size: 10px }
+  .oc-toolbar { flex-wrap: wrap; gap: 2px; padding-block: 3px }.oc-loading { min-height: 43px }
+  .oc-callout { padding: 3px 6px; font-size: 11px }
+}
+
+@media(max-width:680px) {
+  /* The step reader carries the explanation; keep the case itself legible. */
+  .course-player .lesson-card:has(.order-case) .lesson-head > p { display:none }
+  .course-player #visual:has(.order-case) { padding:3px }
+}

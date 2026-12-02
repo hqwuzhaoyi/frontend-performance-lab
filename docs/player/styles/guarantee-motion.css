@@ -1,0 +1,41 @@
+.course-player #visual:is([data-lesson=rum], [data-lesson=budget]) .chart-row .bar{
+  position: relative;
+}
+
+.course-player #visual:is([data-lesson=rum], [data-lesson=budget]) .chart-row .bar > div{
+  transition: none;
+}
+
+.course-player .chart-limit{
+  position: absolute;
+  inset-block: 0;
+  border-left: 2px dashed var(--ink);
+  margin-left: -2px;
+  pointer-events: none;
+}
+
+.course-player .gate-limit{
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.course-player #visual[data-lesson=closing] .pipeline{
+  position: relative;
+}
+
+.course-player #visual[data-lesson=closing] .pipeline li{
+  position: relative;
+}
+
+.course-player .loop-marker{
+  position: absolute;
+  width: 24px;
+  height: 3px;
+  left: calc(50% - 12px);
+  bottom: 2px;
+  background: var(--green);
+  border-radius: 3px;
+  pointer-events: none;
+}

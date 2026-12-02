@@ -1,0 +1,19 @@
+{
+  "name": "frontend-performance-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev docs",
+    "build": "vitepress build docs",
+    "preview": "vitepress preview docs",
+    "check": "bash check.sh"
+  },
+  "dependencies": {
+    "gsap": "3.15.1",
+    "vue": "3.5.46"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  }
+}

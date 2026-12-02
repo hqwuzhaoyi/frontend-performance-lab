@@ -1,0 +1,131 @@
+.course-player .rt-figure{
+  --rt-accent: var(--green);
+  --rt-tint: color-mix(in srgb, var(--bright) 36%, var(--card));
+  --rt-grid: color-mix(in srgb, var(--line) 55%, transparent);
+  margin: 0; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--card); overflow: hidden;
+}
+.course-player.dark .rt-figure{ --rt-accent: #b8d69c }
+.course-player .rt-figure [hidden]{ display: none !important }
+.course-player .rt-figure figcaption{
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 10px 16px; border-bottom: 1px solid var(--line);
+}
+.course-player .rt-figure figcaption b{ font-size: clamp(14px, 1.15vw, 18px) }
+.course-player .rt-figure figcaption span,.course-player .rt-figure small{ font-size: 12px; color: var(--muted) }
+.course-player .rt-figure figcaption span{ text-align: right }
+.course-player .rt-canvas{ padding: clamp(12px, 1.7vw, 28px); font: 14px/1.45 var(--mono) }
+.course-player .rt-canvas code{ font: inherit; overflow-wrap: anywhere }
+.course-player .rt-canvas h3{ margin: 0; font-size: 13px; line-height: 1.4 }
+
+/* The highlighted source line creates a branch in the adjacent DOM tree. */
+.course-player .rt-parser{ display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 16px }
+.course-player .rt-editor{ min-height: 178px; padding: 12px 0; border-radius: 8px; background: #302f2b; color: #f4ecdb }
+.course-player .rt-editor h3{ margin: 0 12px 8px; color: #e1d5bf }
+.course-player .rt-line{ display: grid; grid-template-columns: 2ch minmax(0,1fr); gap: 6px; padding: 6px 12px; border-left: 3px solid transparent }
+.course-player .rt-line small{ color: #bcb5a7 }
+.course-player .rt-reading{ border-color: #c6dc94; background: #46503c; color: #f2ffdb }
+.course-player .rt-line mark{ color: #23291c; background: #d7eea8; font: inherit }
+.course-player .rt-line mark:empty{ display: none }
+.course-player .rt-dom{ padding: 8px 0 }
+.course-player .rt-dom ul{ margin: 4px 0 0; padding: 0; list-style: none }
+.course-player .rt-dom li{ position: relative }
+.course-player .rt-dom li ul{ margin: 0 0 0 8px; padding-left: 15px; border-left: 1px solid var(--line) }
+.course-player .rt-dom li li{ padding-top: 3px }
+.course-player .rt-dom li li::before{ content: ''; position: absolute; top: 15px; left: -15px; width: 12px; border-top: 1px solid var(--line) }
+.course-player .rt-dom code{ display: inline-block; padding: 1px 5px; border-radius: 4px; color: var(--rt-accent); background: var(--rt-tint) }
+.course-player .rt-dom small{ margin-left: 4px }
+
+/* Files follow overlapping routes; receipts persist when each file arrives. */
+.course-player .rt-network{ display: block; width: 100%; height: clamp(130px, 23vh, 220px) }
+.course-player .rt-routes{ fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 6 }
+.course-player .rt-file path{ stroke: #514737; stroke-width: 1.4; stroke-linejoin: round }
+.course-player .rt-file text{ text-anchor: middle; fill: #362e22; font: bold 13px var(--mono) }
+.course-player .rt-received{ display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 12px; border-top: 1px solid var(--line); padding-top: 7px }
+.course-player .rt-received > span{ display: inline-grid; grid-template-columns: 8px auto auto; align-items: center; gap: 4px; font-size: 12px }
+.course-player .rt-received i{ width: 8px; height: 8px; border: 1px solid var(--muted); background: var(--file-color) }
+.course-player .rt-received .rt-arrived small{ color: var(--rt-accent); font-weight: 700 }
+
+/* A call stack grows from its base; the route mounts into the empty viewport. */
+.course-player .rt-boot{ display: grid; grid-template-columns: minmax(0,.92fr) minmax(0,1.2fr); gap: 20px; align-items: center }
+.course-player .rt-machine{ padding: 10px 0 }
+.course-player .rt-stack{ position: relative; height: 123px; margin-top: 6px; border: solid var(--muted); border-width: 0 2px 3px; border-radius: 0 0 6px 6px; background: linear-gradient(0deg,var(--soft),transparent) }
+.course-player .rt-call{ position: absolute; inset-inline: 6px; padding: 7px 4px; border: 1px solid var(--line); border-radius: 4px; font-weight: 700; text-align: center }
+.course-player .rt-base-call{ bottom: 5px; background: var(--card) }
+.course-player .rt-child-call{ bottom: 46px; background: var(--rt-tint); color: var(--rt-accent) }
+.course-player .rt-idle{ position: absolute; inset: auto 0 16px; text-align: center; color: var(--muted) }
+.course-player .rt-shell{ border: 1px solid var(--line); border-radius: 9px; overflow: hidden }
+.course-player .rt-url{ padding: 5px 12px; border-bottom: 1px solid var(--line); background: var(--soft); font: 12px var(--mono) }
+.course-player .rt-url::before{ content: '● ● ●'; margin-right: 12px; color: var(--muted); font-size: 7px; vertical-align: middle }
+.course-player .rt-viewport{ display: grid; align-content: center; min-height: 119px; padding: 12px }
+.course-player .rt-mount{ border: 1px dashed var(--line); padding: 16px 0; text-align: center; color: var(--muted) }
+.course-player .rt-empty-table{ margin: 7px 0; border-top: 1px solid var(--line) }
+.course-player .rt-empty-table i{ display: block; width: 82%; height: 7px; margin-top: 8px; background: var(--line); border-radius: 3px }
+.course-player .rt-empty-table i + i{ width: 62% }
+
+/* The permission badge, codebook and consignment slip carry different data. */
+.course-player .rt-data{ position: relative; display: grid; grid-template-columns: minmax(0,.83fr) minmax(0,1.17fr); gap: clamp(10px,2vw,26px); align-items: center }
+.course-player .rt-inputs{ display: grid; gap: 9px }
+.course-player .rt-permit{ position: relative; min-height: 72px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--rt-tint) }
+.course-player .rt-permit h3{ margin-left: 13px }
+.course-player .rt-permit::before{ content: ''; position: absolute; top: 15px; left: 12px; border: 1px solid var(--muted); width: 5px; height: 5px; border-radius: 50%; background: var(--card) }
+.course-player .rt-region{ display: block; margin-top: 8px; padding-right: 38px; color: var(--rt-accent) }
+.course-player .rt-seal{ position: absolute; right: 10px; bottom: 12px; border: 3px double var(--rt-accent); border-radius: 4px; padding: 1px 4px; font: bold 13px var(--mono); color: var(--rt-accent) }
+.course-player .rt-dictionary{ min-height: 90px; padding: 8px 12px; border: 1px solid var(--line); border-left: 5px double var(--muted); border-radius: 2px 7px 7px 2px; background: var(--card); box-shadow: 2px 2px 0 var(--soft) }
+.course-player .rt-dictionary dl{ display: grid; grid-template-columns: 2.3em 1fr; margin: 4px 0 0; font-size: 12px }
+.course-player .rt-dictionary :is(dt,dd){ margin: 0; padding: 2px 4px; border-bottom: 1px solid var(--line) }
+.course-player .rt-dictionary dt{ font-weight: bold }
+.course-player .rt-dict-hit :is(dt,dd):nth-child(-n+2){ color: var(--rt-accent); background: var(--rt-tint); font-weight: 700 }
+.course-player .rt-ticket{ position: relative; align-self: stretch; padding: 12px 15px; border: 1px solid var(--line); border-top: 4px solid var(--rt-accent); background: var(--card); box-shadow: 3px 3px var(--soft); border-radius: 2px }
+.course-player .rt-ticket header{ display: flex; align-items: baseline; justify-content: space-between; gap: 5px; padding-bottom: 8px; border-bottom: 1px dashed var(--muted); font-weight: 700 }
+.course-player .rt-order-id{ letter-spacing: .06em }
+.course-player .rt-ticket .rt-request{ display: block; margin: 8px 0; font-size: 12px; color: var(--muted) }
+.course-player .rt-request b{ color: var(--rt-accent) }
+.course-player .rt-manifest strong{ display: block; margin: 10px 0; font-size: clamp(18px,2.1vw,32px) }
+.course-player .rt-manifest strong i{ color: var(--muted); font-style: normal }
+.course-player .rt-ticket-wait,.course-player .rt-status-code{ font-size: 13px; color: var(--muted) }
+.course-player .rt-ticket-wait{ display: inline-block; margin-top: 10px }
+.course-player .rt-status-code code{ font-weight: 700; color: var(--ink) }
+.course-player .rt-translation b,.course-player .rt-painted-status{ padding: 2px 6px; border-radius: 4px; background: var(--rt-tint); color: var(--rt-accent) }
+.course-player .rt-lookup-word{ position: absolute; top: 0; left: 0; padding: 2px 6px; border-radius: 4px; background: var(--bright); color: var(--ink); font-size: 12px; pointer-events: none }
+
+/* The same physical row changes from layout boxes to painted cells. */
+.course-player .rt-rule{ display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 9px 12px; border: 1px solid var(--line); border-radius: 5px; font-size: 13px; background: var(--soft) }
+.course-player .rt-rule code{ font-weight: 700 }.course-player .rt-rule span{ opacity: .35 }
+.course-player .rt-computed span{ opacity: 1 }.course-player .rt-rule i{ display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--rt-accent) }
+.course-player .rt-board{ position: relative; margin-top: 12px; padding: 15px 12px 20px 57px; background-image: linear-gradient(var(--rt-grid) 1px, transparent 1px),linear-gradient(90deg,var(--rt-grid) 1px,transparent 1px); background-size: 12px 12px; border: 1px solid var(--line); border-radius: 6px }
+.course-player .rt-fragment{ position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: var(--card); white-space: nowrap; padding: 3px 6px }
+.course-player .rt-boxes .rt-fragment{ visibility: hidden }
+.course-player .rt-columns,.course-player .rt-painted-row{ display: grid; grid-template-columns: 1fr 2fr 1fr; text-align: center }
+.course-player .rt-columns{ color: var(--muted); font-size: 11px; margin-bottom: 4px; visibility: hidden }
+.course-player .rt-painted-row{ height: 48px; border: 1px dashed transparent; border-radius: 3px }
+.course-player .rt-painted-row > div{ min-width: 0; display: grid; place-items: center }
+.course-player .rt-measure{ position: absolute; bottom: 20px; left: 8px; height: 48px; padding-right: 5px; border-right: 1px solid var(--rt-accent); display: grid; align-items: center; font: 11px var(--mono); color: var(--rt-accent); visibility: hidden }
+.course-player .rt-measure::before,.course-player .rt-measure::after{ content:''; position:absolute; right:-4px; width:7px; border-top:1px solid currentColor }
+.course-player .rt-measure::before{top:0}.course-player .rt-measure::after{bottom:0}
+.course-player .rt-boxes :is(.rt-measure,.rt-columns){ visibility: visible }
+.course-player .rt-boxes .rt-painted-row{ border-color: var(--muted); background: var(--card) }
+.course-player .rt-boxes .rt-painted-row > div + div{ border-left: 1px dashed var(--line) }
+.course-player .rt-painted .rt-painted-row{ border-style: solid; border-color: var(--line) }
+.course-player .rt-painted .rt-painted-row > div + div{ border-left-style: solid }
+
+@media(max-width:680px) {
+  .course-player #visual[data-lesson=render]{ padding: 3px }
+  .course-player #visual[data-lesson=render] .pipeline{ display: none }
+  .course-player .rt-figure figcaption{ padding: 4px 8px; gap: 4px }
+  .course-player .rt-figure figcaption b{ font-size: 12px }.course-player .rt-figure figcaption span,.course-player .rt-figure small{ font-size: 10px }
+  .course-player .rt-canvas{ padding: 6px; font-size: 12px }.course-player .rt-canvas h3{ font-size: 11px }
+  .course-player .rt-parser,.course-player .rt-boot,.course-player .rt-data{ gap: 7px }
+  .course-player .rt-editor{ min-height: 118px; padding: 5px 0 }
+  .course-player .rt-editor h3{ margin: 0 5px 3px }.course-player .rt-line{ padding: 3px 4px; grid-template-columns: 1ch minmax(0,1fr); gap: 4px; font-size: 11px; line-height: 1.25 }
+  .course-player .rt-dom{ padding-top: 3px }.course-player .rt-dom li ul{ padding-left: 7px; margin-left: 5px }.course-player .rt-dom li li::before{ left: -7px; width: 6px }.course-player .rt-dom small{ display: block; line-height: 1.15 }
+  .course-player .rt-network{ height: 98px }.course-player .rt-received{ justify-content: space-between; gap: 2px; padding-top: 3px }
+  .course-player .rt-received > span{ grid-template-columns: 6px auto; font-size: 10px; gap: 0 2px }.course-player .rt-received small{ grid-column: 2 }
+  .course-player .rt-machine{ padding: 2px 0 }.course-player .rt-stack{ height: 79px }.course-player .rt-call{ inset-inline: 2px; padding: 4px 0; font-size: 10px }.course-player .rt-child-call{ bottom: 33px }
+  .course-player .rt-url{ padding: 3px 7px }.course-player .rt-viewport{ min-height: 78px; padding: 5px }.course-player .rt-idle,.course-player .rt-ticket-wait,.course-player .rt-status-code{ font-size: 11px }
+  .course-player .rt-data{ grid-template-columns: minmax(0,.88fr) minmax(0,1.12fr) }.course-player .rt-inputs{ gap: 4px }.course-player .rt-permit,.course-player .rt-dictionary{ padding: 4px 6px }
+  .course-player .rt-permit{ min-height: 43px }.course-player .rt-permit::before{ top: 8px; left: 5px }.course-player .rt-permit h3{ margin-left: 9px }.course-player .rt-region{ margin-top: 3px; padding-right: 20px; font-size: 11px }
+  .course-player .rt-seal{ right: 3px; bottom: 4px; font-size: 10px; padding: 0 2px }.course-player .rt-dictionary{ min-height: 57px }.course-player .rt-dictionary dl{ margin-top: 2px; font-size: 10px }.course-player .rt-dictionary :is(dt,dd){ padding: 0 2px }
+  .course-player .rt-ticket{ padding: 5px 7px }.course-player .rt-ticket header{ padding-bottom: 4px }.course-player .rt-ticket .rt-request{ font-size: 10px; margin: 4px 0 }.course-player .rt-manifest strong{ font-size: 17px; margin: 4px 0 }
+  .course-player .rt-rule{ gap: 8px; font-size: 11px; padding: 4px 6px }.course-player .rt-board{ margin-top: 6px; padding: 8px 4px 8px 43px }.course-player .rt-measure{ bottom: 8px; left: 2px }
+}

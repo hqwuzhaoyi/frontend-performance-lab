@@ -1,0 +1,47 @@
+body {
+  margin: 0;
+}
+
+.course-index,
+.lesson-reading {
+  max-width: 52rem;
+  margin: 2rem auto;
+  padding: 1rem clamp(1rem, 4vw, 3rem);
+  font: 1rem/1.75 system-ui, sans-serif;
+}
+
+.course-index h1 {
+  font-size: clamp(2rem, 1rem + 4vw, 3.4rem);
+  line-height: 1.2;
+}
+
+.course-index h2,
+.lesson-reading h2 {
+  margin-block: 1.5rem 0.5rem;
+}
+
+.course-index a,
+.lesson-reading a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.course-start {
+  display: inline-block;
+  padding: .55rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: .5rem;
+}
+
+.lesson-reading > div > h1,
+.lesson-reading > div > h1 + p,
+.course-player.present ~ .lesson-reading {
+  display: none;
+}
+
+body:has(.course-player.dark) {
+  background: #151e1b;
+  color: #e4eee7;
+  color-scheme: dark;
+}

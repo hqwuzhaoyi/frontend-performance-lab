@@ -1,16 +1,31 @@
 # Frontend Performance Lab
 
-面向熟悉接口与服务端耗时的工程师。沿着物流订单页依次观察四个时刻：第一次看见内容、最大内容出现、订单真正可操作、点击后看到反馈。讲者用「下一步／下一课」推进演示。
+面向熟悉接口与服务端耗时的工程师。沿着物流订单页依次观察四个时刻：第一次看见内容、最大内容出现、订单真正可操作、点击后看到反馈。课程有 18 节课和 68 个演示步骤。
 
 ## 本地运行
 
-无需安装依赖。直接用浏览器打开 `index.html`，或通过本地 HTTP 服务运行：
+使用 Node.js 24 和 npm。
 
 ```sh
-python3 -m http.server 8000
+npm ci
+npm run dev
 ```
 
-访问 `http://localhost:8000/`。所有资源使用相对路径，Hash 路由可用于 GitHub Pages。课程从 [按下 Enter 之后](./index.html#/understand/1) 开始。18 节课共 68 个演示步骤，原有章节和步骤链接仍可直接打开。使用左右方向键或底部步骤条在本课中切换画面，末步的「下一课」进入下一节（输入控件聚焦时保留默认操作），R 重播本步，N 展开讲稿，F 切换演示模式，Esc 退出。左侧目录可跳转章节，支持移动端和深色主题。
+打开终端显示的本地地址，首页会直接进入第一课。关闭 JavaScript 或打开 `/#course-directory` 可查看静态目录。生产构建和预览使用以下命令。
+
+```sh
+npm run build
+npm run preview
+```
+
+默认部署路径是 `/`。模拟本站在 GitHub Pages 的项目子路径时，在构建和预览命令中使用相同的 `PAGES_BASE`。
+
+```sh
+PAGES_BASE=/frontend-performance-lab/ npm run check
+PAGES_BASE=/frontend-performance-lab/ npm run preview
+```
+
+`npm run check` 构建网站并校验 18 节静态课页、68 个演示步骤、课程目录链接、旧地址映射和发布文件。增减课时或步骤后，在 `check.sh` 更新预期总数。构建产物在 `docs/.vitepress/dist/`。
 
 ## 课程大纲
 
@@ -24,49 +39,22 @@ python3 -m http.server 8000
 | 选讲 · 请求链路与缓存 | 请求生命周期 → 发布与旧资源 |
 | 选讲 · 上线保障 | RUM 下钻 → CI 性能预算 → 灰度决策 → 治理闭环 |
 
-前 10 节为主线，后 8 节可从目录按需选讲。分享总时长及各选讲专题的现场时间由讲者决定。
+前 10 节为主线，后 8 节可从目录按需选讲。用方向键或底部步骤条切步，用空格暂停或继续，用 R 重播。N 展开讲稿，F 切换演示模式，Esc 退出。开启系统「减少动态效果」时默认展示完成状态。
 
-页面内「讲稿」包含每节提示、假设及过渡。LCP/INP 模拟依据 Google 官方文档；全部订单和业务性能数字都是虚构教学数据。PDF 依赖图及大小为模拟，未实际引入 pdfjs-dist。主线程实验与 User Timing 使用真实浏览器 API，但业务请求/计算是本地模拟。未连接真实业务系统、监控或 CI/CD 平台。不会上传用户数据。
+每节课都有独立地址。例如 `/lessons/lifecycle.html#step-2` 打开请求生命周期的第 2 步。站点首页和 `index.html` 上的旧课程或步骤链接也会跳转到对应课页，包括 `#/understand/2/2` 和 `#/request-lifecycle/2`。
+
+## 维护课程
+
+- 在 `docs/lessons/` 的 Markdown 文件中编辑标题、导语、问题、正文、要点、讲稿及参考资料。文件开头的元数据包含课程 ID、旧路由、场景名称和课程标签。
+- 「分步讲解」中的每步依次写三级标题（短标签）、四级标题、解释段落和引用块（示例）。课堂和静态课页都读取这些文字。
+- 在 `docs/course/outline.js` 调整分组及授课顺序。保留「核心问题」「课程正文」「要点」「分步讲解」「讲稿」和可选的「参考资料」小节标题。VitePress 读取这些小节供课堂搜索、讲稿和目录使用。
+- `docs/player/` 包含课堂、步骤导航和动画播放控制。各课的交互场景在 `docs/scenes/`。
+- `docs/.vitepress/` 配置站点和基础布局。`docs/public/.nojekyll` 会进入发布产物。
+
+订单、PDF 依赖图和业务指标数字均为教学示例。主线程实验和 User Timing 使用浏览器 API，业务请求和计算在本地模拟。
 
 ## 发布到 GitHub Pages
 
-### 使用 GitHub CLI（新建公开仓库）
+现有仓库的 Pages 来源是 `main` 分支的根目录。首次发布 VitePress 版之前，从仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。也可在已登录 GitHub CLI 且有 Pages 管理权限的情况下运行 `bash deploy.sh` 完成这次切换。
 
-先在本机安装 `gh`（macOS: `brew install gh`），并运行 `gh auth login`。然后在解压的项目根目录执行：
-
-```sh
-bash deploy.sh
-```
-
-脚本以当前 gh 登录账号创建新公开仓库 `frontend-performance-lab`、提交本地文件、推送 main，并请求开启 main 根目录的 Pages。要求 GitHub CLI 登录态有仓库创建、推送与 Pages 管理权限。若同名仓库已存在，脚本停止，不会覆盖已有仓库。Pages 生成是 GitHub 自己的异步构建过程；脚本只会查询 Pages 状态，不声称站点已上线。
-
-若最后一步因权限失败，可在 GitHub 仓库 Settings → Pages → Build and deployment → Source 选择 Deploy from a branch → main → /(root) → Save。Actions / Pages 设置页面可查看真实部署结果。
-
-### 手动发布
-
-新建公开仓库 `frontend-performance-lab`（不自动生成 README），上传 `index.html`、`style.css`、`classroom.css`、`course.js`、`app.js`、`components/`、`lessons/`、`vendor/`、`.nojekyll`、`README.md`，在 Settings → Pages 选择 main 与 /(root)。默认项目网站地址形如 `https://<owner>.github.io/frontend-performance-lab/`，以 Pages 设置显示为准。
-
-## 文件
-
-- `index.html` — 应用入口与课程框架
-- `style.css` — 响应式、深色、演示样式
-- `course.js` — 18 节课程正文、讲稿与参考链接
-- `app.js` — 课程路由、目录、讲解和步骤导航；课内切换更新已挂载的场景，切换课程时清理动画与实验。画布随视口调整，代码和补充解释可在「实验说明」中查看
-- `lessons/` — 18 个实验组件，每个函数接收画布容器，需要步骤、导航或清理时使用第二个参数 `context`
-- `components/classroom.js` — 共享课程目录、步骤导航与右侧讲解面板
-- `components/controls.js` — 模式选择、参数滑块、指标卡、阶段流程和实验面板
-- `components/graphics.js` — 浏览器预览、SVG 图元、对比条和交互式耗时分解图
-- `components/playback.js` — GSAP 瀑布图时钟、拖动与回放控件、网络请求动画
-- `vendor/` — 本地随站发布的 GSAP 播放依赖
-- `deploy.sh` — 在本机登录 GitHub CLI 后创建仓库并启用 Pages
-- `check.sh` — 课程静态文件的 JS 语法检查
-
-## 官方资料
-
-- [Google: Understand the critical path](https://web.dev/learn/performance/understanding-the-critical-path)
-- [Google: Largest Contentful Paint](https://web.dev/articles/lcp)
-- [Google: Optimize LCP](https://web.dev/articles/optimize-lcp)
-- [Google: Optimize INP](https://web.dev/articles/optimize-inp)
-- [Google: Code splitting](https://web.dev/articles/codelab-code-splitting)
-- [Chrome DevTools Performance](https://developer.chrome.com/docs/devtools/performance/)
-- [GitHub Pages REST API](https://docs.github.com/en/rest/pages/pages)
+推送到 `main` 或在仓库的 **Actions** 页面手动运行 **Deploy course to GitHub Pages**。工作流读取 Pages 子路径，使用锁文件安装依赖，并发布构建产物。部署结果和站点地址可在 Actions 运行记录中查看。 [VitePress 发布指南](https://vitepress.dev/guide/deploy#github-pages)
